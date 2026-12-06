@@ -4,5 +4,6 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
-gpui = "0.2.2"
-gpui-material = "0.4.3"
+gpui = { package = "gpui-pre", version = "=0.3.14" } # Match the version in your Cargo.lock
+gpui_platform = { package = "gpui-pre-platform", version = "=0.3.14" }
+gpui-material = "0.4.1"

@@ -4,7 +4,7 @@ mod hello;
 mod goodbye;
 
 use gpui::{
-    App, AppContext, Application, Context, IntoElement, ParentElement, Render, Styled, Window, WindowOptions, div, rgb
+    App, AppContext, Context, IntoElement, ParentElement, Render, Styled, Window, WindowOptions, div, rgb
 };
 use gpui_material::{
     NavigationRail 
@@ -35,7 +35,7 @@ impl Render for MainShell {
 }
 
 fn main() {
-    Application::new().run(|cx: &mut App| {
+    gpui_platform::application().run(|cx: &mut App| {
         cx.open_window(
             WindowOptions {
                 window_bounds: None,
