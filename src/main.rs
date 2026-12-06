@@ -5,39 +5,43 @@ mod goodbye;
 mod navigation;
 
 use gpui::{
-    QuitMode, AppContext, Context, IntoElement, ParentElement, Render, Styled, Window, WindowOptions, div, rgb
+    AppContext, Context, Entity, IntoElement, ParentElement, QuitMode, Render, Styled, Window, WindowOptions, div, rgb
 };
 use gpui_material::{ MaterialRoot, MaterialTheme };
 use crate::hello::HelloPage;
 use crate::goodbye::GoodbyePage;
 use crate::navigation::Navigation;
 
-pub struct MainShell {}
+pub struct MainShell {
+    navigation: Entity<Navigation>,
+    hello_view: Entity<HelloPage>,
+    goodbye_view: Entity<GoodbyePage>,
+}
 
 impl MainShell {
-    pub fn new() -> Self {
-        Self {}
+    pub fn new(cx: &mut Context<Self>) -> Self {
+        Self {
+            navigation: cx.new(|cx| Navigation::new(cx)),
+            hello_view: cx.new(|_cx| HelloPage::new("World".to_owned())),
+            goodbye_view: cx.new(|_cx| GoodbyePage::new("You".to_owned())),
+        }
     }
 }
 
 impl Render for MainShell {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let navigation = cx.new(|cx| Navigation::new(cx));
-        let hello_view = cx.new(|_cx| HelloPage::new("World".to_owned()));
-        let goodbye_view = cx.new(|_cx| GoodbyePage::new("You".to_owned()));
-
         div()
             .flex()
             .flex_row()
             .size_full()
-            .child(navigation)
+            .child(self.navigation.clone())
             .child(
                 div()
                     .flex()
                     .flex_col()
                     .size_full()
-                    .child(hello_view)
-                    .child(goodbye_view)
+                    .child(self.hello_view.clone())
+                    .child(self.goodbye_view.clone())
             )
     }
 }
@@ -51,7 +55,7 @@ fn main() {
             MaterialRoot::open_window(
                 WindowOptions::default(),
                 cx,
-                |_, cx| cx.new(|_| MainShell::new())
+                |_, cx| cx.new(|cx| MainShell::new(cx))
             ).unwrap();
         });
 }

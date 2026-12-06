@@ -4,7 +4,7 @@ use gpui::{
     AppContext, Context, ElementId, Entity, IntoElement, ParentElement, Render, SharedString, Styled, Window, div, rgb
 };
 use gpui_material::{
-    NavigationItem, NavigationItems, NavigationRail, NavigationRailState,
+    Icon, IconName, NavigationItem, NavigationItems, NavigationRail, NavigationRailState,
 };
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -54,16 +54,17 @@ impl Render for Navigation {
             "main-nav",
             "label",
             [
-                NavigationItem::new("home", "Home"),
-                NavigationItem::new("explore", "Explore"),
-                NavigationItem::new("settings", "Settings"),
+                NavigationItem::new("home", "Home").icon(Icon::new(IconName::Add)),
+                NavigationItem::new("explore", "Explore").icon(Icon::new(IconName::Archive)),
+                NavigationItem::new("settings", "Settings").icon(Icon::new(IconName::Check)),
             ])
             .selected(self.active_route.id())
             .on_select(cx.listener(|this, id: &SharedString, _window, cx| {
                 this.select_route(id, cx);
             }));
 
-        let rail = NavigationRail::new(ElementId::Name("nav-rail".into()), destinations);
+        let rail = NavigationRail::new(ElementId::Name("nav-rail".into()), destinations)
+            .state(&self.rail_state);
         
         div()
             .child(rail)
