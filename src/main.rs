@@ -1,38 +1,36 @@
 /* Copyright (C) 2026 Charles Nitschke montyn09@gmail.com All Rights Reserved */
 
+mod hello;
+mod goodbye;
+
 use gpui::{
     App, AppContext, Application, Context, IntoElement, ParentElement, Render, Styled, Window, WindowOptions, div, rgb
 };
+use gpui_material::{
+    NavigationRail 
+};
+use crate::hello::HelloPage;
+use crate::goodbye::GoodbyePage;
 
-struct HelloWorld {
-    text: String,
+pub struct MainShell {}
+
+impl MainShell {
+    pub fn new() -> Self {
+        Self {}
+    }
 }
 
-impl Render for HelloWorld {
-    fn render(&mut self, _window: &mut Window, _cx: &mut Context<Self>) -> impl IntoElement {
+impl Render for MainShell {
+    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let hello_view = cx.new(|_cx| HelloPage::new("World".to_owned()));
+        let goodbye_view = cx.new(|_cx| GoodbyePage::new("You".to_owned()));
+
         div()
-            .size_full()
             .flex()
-            .flex_col()
-            .gap_3()
-            .bg(rgb(0x505050))
-            .justify_center()
-            .items_center()
-            .shadow_lg()
-            .text_xl()
-            .text_color(rgb(0xffffff))
-            .child(format!("Hello, {}!", &self.text))
-            .child(
-                div()
-                    .flex()
-                    .gap_2()
-                    .child(div().size_8().bg(gpui::red()))
-                    .child(div().size_8().bg(gpui::green()))
-                    .child(div().size_8().bg(gpui::blue()))
-                    .child(div().size_8().bg(gpui::yellow()))
-                    .child(div().size_8().bg(gpui::black()))
-                    .child(div().size_8().bg(gpui::white())),
-            )
+            .flex_row()
+            .size_full()
+            .child(hello_view)
+            .child(goodbye_view)
     }
 }
 
@@ -44,9 +42,7 @@ fn main() {
                 ..Default::default()
             },
             |_, cx| {
-                cx.new(|_| HelloWorld {
-                    text: "World".into(),
-                })
+                cx.new(|_| MainShell::new())
             },
         )
         .unwrap();
