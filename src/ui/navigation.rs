@@ -1,11 +1,7 @@
 /* Copyright (C) 2026 Charles Nitschke montyn09@gmail.com All Rights Reserved */
 
-use gpui::{
-    App, AppContext, Context, ElementId, Entity, IntoElement, ParentElement, Render, SharedString, Styled, Window, div, rgb
-};
-use gpui_material::{
-    Icon, IconName, NavigationItem, NavigationItems, NavigationRail, NavigationRailState,
-};
+use gpui::{ AppContext, Context, ElementId, Entity, IntoElement, ParentElement, Render, SharedString, Window, div };
+use gpui_material::{ Icon, IconName, NavigationItem, NavigationItems, NavigationRail, NavigationRailState };
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum AppRoute {
