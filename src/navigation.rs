@@ -1,14 +1,14 @@
 /* Copyright (C) 2026 Charles Nitschke montyn09@gmail.com All Rights Reserved */
 
 use gpui::{
-    AppContext, Context, ElementId, Entity, IntoElement, ParentElement, Render, SharedString, Styled, Window, div, rgb
+    App, AppContext, Context, ElementId, Entity, IntoElement, ParentElement, Render, SharedString, Styled, Window, div, rgb
 };
 use gpui_material::{
     Icon, IconName, NavigationItem, NavigationItems, NavigationRail, NavigationRailState,
 };
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-enum AppRoute {
+pub enum AppRoute {
     Home,
     Explore,
     Settings,
@@ -35,6 +35,10 @@ impl Navigation {
             active_route: AppRoute::Home,
             rail_state: cx.new(|_| NavigationRailState::default()),
         }
+    }
+
+    pub fn active_route(&self) -> AppRoute {
+        self.active_route
     }
 
     fn select_route(&mut self, id: &SharedString, cx: &mut Context<Self>) {

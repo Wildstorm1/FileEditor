@@ -1,48 +1,46 @@
 /* Copyright (C) 2026 Charles Nitschke montyn09@gmail.com All Rights Reserved */
 
-mod hello;
-mod goodbye;
+mod textpage;
 mod navigation;
 
 use gpui::{
     AppContext, Context, Entity, IntoElement, ParentElement, QuitMode, Render, Styled, Window, WindowOptions, div, rgb
 };
 use gpui_material::{ MaterialRoot, MaterialTheme };
-use crate::hello::HelloPage;
-use crate::goodbye::GoodbyePage;
-use crate::navigation::Navigation;
+use crate::textpage::TextPage;
+use crate::navigation::{ AppRoute, Navigation };
 
 pub struct MainShell {
     navigation: Entity<Navigation>,
-    hello_view: Entity<HelloPage>,
-    goodbye_view: Entity<GoodbyePage>,
+    home: Entity<TextPage>,
+    explore: Entity<TextPage>,
+    settings: Entity<TextPage>,
 }
 
 impl MainShell {
     pub fn new(cx: &mut Context<Self>) -> Self {
         Self {
             navigation: cx.new(|cx| Navigation::new(cx)),
-            hello_view: cx.new(|_cx| HelloPage::new("World".to_owned())),
-            goodbye_view: cx.new(|_cx| GoodbyePage::new("You".to_owned())),
+            home: cx.new(|_cx| TextPage::new("Home".to_owned(), 0xF5F5FAFF)),
+            explore: cx.new(|_cx| TextPage::new("Explore".to_owned(), 0xF5F5FAFF)),
+            settings: cx.new(|_cx| TextPage::new("Settings".to_owned(), 0xF5F5FAFF)),
         }
     }
 }
 
 impl Render for MainShell {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        div()
+        let component = div()
             .flex()
             .flex_row()
             .size_full()
-            .child(self.navigation.clone())
-            .child(
-                div()
-                    .flex()
-                    .flex_col()
-                    .size_full()
-                    .child(self.hello_view.clone())
-                    .child(self.goodbye_view.clone())
-            )
+            .child(self.navigation.clone());
+
+        match self.navigation.read(cx).active_route() {
+            AppRoute::Home => component.child(self.home.clone()),
+            AppRoute::Explore => component.child(self.explore.clone()),
+            AppRoute::Settings => component.child(self.settings.clone()),
+        }
     }
 }
 

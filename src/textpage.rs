@@ -4,32 +4,37 @@ use gpui::{
     Context, IntoElement, ParentElement, Render, Styled, Window, div, rgb
 };
 
-pub struct HelloPage {
+pub struct TextPage {
     text: String,
+    background_color: u32,
 }
 
-impl HelloPage {
-    pub fn new(text: String) -> Self {
+impl TextPage {
+    pub fn new(
+        text: String,
+        background_color: u32
+    ) -> Self {
         Self {
             text: text,
+            background_color: background_color,
         }
     }
 }
 
-impl Render for HelloPage {
+impl Render for TextPage {
     fn render(&mut self, _window: &mut Window, _cx: &mut Context<Self>) -> impl IntoElement {
         div()
             .size_full()
             .flex()
             .flex_col()
             .gap_3()
-            .bg(rgb(0x505050))
+            .bg(rgb(0xffffff))
             .justify_center()
             .items_center()
             .shadow_lg()
             .text_xl()
-            .text_color(rgb(0xffffff))
-            .child(format!("Hello, {}!", &self.text))
+            .text_color(rgb(0x505050))
+            .child(format!("{}", &self.text))
             .child(
                 div()
                     .flex()
