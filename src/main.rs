@@ -2,15 +2,15 @@
 
 mod hello;
 mod goodbye;
+mod navigation;
 
 use gpui::{
-    App, AppContext, Context, IntoElement, ParentElement, Render, Styled, Window, WindowOptions, div, rgb
+    QuitMode, AppContext, Context, IntoElement, ParentElement, Render, Styled, Window, WindowOptions, div, rgb
 };
-use gpui_material::{
-    NavigationRail 
-};
+use gpui_material::{ MaterialRoot, MaterialTheme };
 use crate::hello::HelloPage;
 use crate::goodbye::GoodbyePage;
+use crate::navigation::Navigation;
 
 pub struct MainShell {}
 
@@ -22,6 +22,7 @@ impl MainShell {
 
 impl Render for MainShell {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let navigation = cx.new(|cx| Navigation::new(cx));
         let hello_view = cx.new(|_cx| HelloPage::new("World".to_owned()));
         let goodbye_view = cx.new(|_cx| GoodbyePage::new("You".to_owned()));
 
@@ -29,22 +30,28 @@ impl Render for MainShell {
             .flex()
             .flex_row()
             .size_full()
-            .child(hello_view)
-            .child(goodbye_view)
+            .child(navigation)
+            .child(
+                div()
+                    .flex()
+                    .flex_col()
+                    .size_full()
+                    .child(hello_view)
+                    .child(goodbye_view)
+            )
     }
 }
 
 fn main() {
-    gpui_platform::application().run(|cx: &mut App| {
-        cx.open_window(
-            WindowOptions {
-                window_bounds: None,
-                ..Default::default()
-            },
-            |_, cx| {
-                cx.new(|_| MainShell::new())
-            },
-        )
-        .unwrap();
-    });
+    gpui_platform::application()
+        .with_quit_mode(QuitMode::LastWindowClosed)
+        .run(|cx| {
+            gpui_material::init(MaterialTheme::default(), cx);
+
+            MaterialRoot::open_window(
+                WindowOptions::default(),
+                cx,
+                |_, cx| cx.new(|_| MainShell::new())
+            ).unwrap();
+        });
 }
