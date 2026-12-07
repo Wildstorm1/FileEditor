@@ -2,6 +2,9 @@
 
 mod shell;
 mod textpage;
+mod mergepdf;
+mod splitpdf;
+mod compresspdf;
 mod toolcards;
 mod pageevent;
 mod navigation;

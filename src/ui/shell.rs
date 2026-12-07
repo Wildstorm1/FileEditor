@@ -5,6 +5,9 @@ use super::textpage::TextPage;
 use super::toolcards::ToolCards;
 use super::navigation::{ Navigation };
 use super::pageevent::{ OpenPageEvent };
+use super::mergepdf::{ MergePDFRoot };
+use super::splitpdf::{ SplitPDFRoot };
+use super::compresspdf::{ CompressPDFRoot };
 
 enum AppPages {
     Home,
@@ -21,9 +24,9 @@ pub struct MainShell {
     home: Entity<ToolCards>,
     explore: Entity<TextPage>,
     settings: Entity<TextPage>,
-    merge_pdf: Entity<TextPage>,
-    split_pdf: Entity<TextPage>,
-    compress_pdf: Entity<TextPage>,
+    merge_pdf: Entity<MergePDFRoot>,
+    split_pdf: Entity<SplitPDFRoot>,
+    compress_pdf: Entity<CompressPDFRoot>,
     subscriptions: Vec<Subscription>,
 }
 
@@ -33,9 +36,9 @@ impl MainShell {
         let home = cx.new(|cx| ToolCards::new(cx));
         let explore = cx.new(|_cx| TextPage::new("Explore".to_owned(), 0xF5F5FAFF));
         let settings = cx.new(|_cx| TextPage::new("Settings".to_owned(), 0xF5F5FAFF));
-        let merge_pdf = cx.new(|_cx| TextPage::new("Merge PDF".to_owned(), 0xF5F5FAFF));
-        let split_pdf = cx.new(|_cx| TextPage::new("Split PDF".to_owned(), 0xF5F5FAFF));
-        let compress_pdf = cx.new(|_cx| TextPage::new("Compress PDF".to_owned(), 0xF5F5FAFF));
+        let merge_pdf = cx.new(|cx| MergePDFRoot::new(cx));
+        let split_pdf = cx.new(|cx| SplitPDFRoot::new(cx));
+        let compress_pdf = cx.new(|cx| CompressPDFRoot::new(cx));
 
         let navigation_sub = cx.subscribe(&navigation, |this: &mut Self, _emitter, event: &OpenPageEvent, cx| {
             this.cur_page = match *event {
