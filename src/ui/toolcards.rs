@@ -26,35 +26,32 @@ impl ToolCard {
 
 impl Render for ToolCard {
     fn render(&mut self, _window: &mut Window, _cx: &mut Context<Self>) -> impl IntoElement {
-        div()
-            .min_w_32()
+        Card::new(self.id.clone())
+            .variant(CardVariant::Outlined)
+            .shape(CornerShape::uniform(8.0))
+            .content_padding(LogicalEdges::all(10.0))
             .child(
-                Card::new(self.id.clone())
-                    .variant(CardVariant::Outlined)
-                    .shape(CornerShape::uniform(8.0))
-                    .content_padding(LogicalEdges::all(10.0))
+                div()
+                    .h_32()
+                    .flex()
+                    .flex_col()
+                    .gap_3()
+                    .justify_start()
+                    .items_start()
                     .child(
-                        div()
-                            .flex()
-                            .flex_col()
-                            .gap_3()
-                            .justify_start()
-                            .items_start()
-                            .child(
-                                Icon::new(IconName::LightMode)
-                                    .filled(true)
-                                    .size(px(24.0))
-                            )
-                            .child(
-                                Text::new(self.tool_name.clone())
-                                    .role(TypeRole::TitleLarge)
-                                    .wrap()
-                            )
-                            .child(
-                                Text::new(self.tool_description.clone())
-                                    .role(TypeRole::BodySmall)
-                                    .wrap()
-                            )
+                        Icon::new(IconName::LightMode)
+                            .filled(true)
+                            .size(px(24.0))
+                    )
+                    .child(
+                        Text::new(self.tool_name.clone())
+                            .role(TypeRole::TitleLarge)
+                            .wrap()
+                    )
+                    .child(
+                        Text::new(self.tool_description.clone())
+                            .role(TypeRole::BodySmall)
+                            .wrap()
                     )
             )
     }
@@ -100,14 +97,22 @@ impl ToolCards {
 
 impl Render for ToolCards {
     fn render(&mut self, _window: &mut Window, _cx: &mut Context<Self>) -> impl IntoElement {
-        div()
-            .flex()
-            .flex_row()
-            .flex_wrap()
-            .gap_3()
-            .w_full()
-            .justify_start()
-            .items_stretch()
-            .children(self.children.clone())
+        let min_col_width = px(200.0);
+        let gap = px(12.0);
+        let tools = self.children.clone();
+
+        container_query(move |bounds, _window, _cx| {
+            let available_width = bounds.width;
+            let cols = ((available_width + gap) / (min_col_width + gap))
+                .floor()
+                .max(1.0) as u16;
+
+            div()
+                .grid()
+                .grid_cols(cols)
+                .gap(gap)
+                .w_full()
+                .children(tools)
+        })
     }
 }
