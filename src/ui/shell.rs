@@ -1,24 +1,81 @@
 /* Copyright (C) 2026 Charles Nitschke montyn09@gmail.com All Rights Reserved */
 
-use gpui::{ AppContext, Context, Entity, IntoElement, ParentElement, Render, Styled, Window, div };
+use gpui::{ AppContext, Context, Entity, IntoElement, ParentElement, Render, Styled, Subscription, Window, div };
 use super::textpage::TextPage;
 use super::toolcards::ToolCards;
-use super::navigation::{ AppRoute, Navigation };
+use super::navigation::{ Navigation };
+use super::pageevent::{ OpenPageEvent };
+
+enum AppPages {
+    Home,
+    Explore,
+    Settings,
+    MergePDF,
+    SplitPDF,
+    CompressPDF,
+}
 
 pub struct MainShell {
+    cur_page: AppPages,
     navigation: Entity<Navigation>,
     home: Entity<ToolCards>,
     explore: Entity<TextPage>,
     settings: Entity<TextPage>,
+    merge_pdf: Entity<TextPage>,
+    split_pdf: Entity<TextPage>,
+    compress_pdf: Entity<TextPage>,
+    subscriptions: Vec<Subscription>,
 }
 
 impl MainShell {
     pub fn new(cx: &mut Context<Self>) -> Self {
+        let navigation = cx.new(|cx| Navigation::new(cx));
+        let home = cx.new(|cx| ToolCards::new(cx));
+        let explore = cx.new(|_cx| TextPage::new("Explore".to_owned(), 0xF5F5FAFF));
+        let settings = cx.new(|_cx| TextPage::new("Settings".to_owned(), 0xF5F5FAFF));
+        let merge_pdf = cx.new(|_cx| TextPage::new("Merge PDF".to_owned(), 0xF5F5FAFF));
+        let split_pdf = cx.new(|_cx| TextPage::new("Split PDF".to_owned(), 0xF5F5FAFF));
+        let compress_pdf = cx.new(|_cx| TextPage::new("Compress PDF".to_owned(), 0xF5F5FAFF));
+
+        let navigation_sub = cx.subscribe(&navigation, |this: &mut Self, _emitter, event: &OpenPageEvent, cx| {
+            this.cur_page = match *event {
+                OpenPageEvent::Home => AppPages::Home,
+                OpenPageEvent::Explore => AppPages::Explore,
+                OpenPageEvent::Settings => AppPages::Settings,
+                OpenPageEvent::MergePDF => AppPages::MergePDF,
+                OpenPageEvent::SplitPDF => AppPages::SplitPDF,
+                OpenPageEvent::CompressPDF => AppPages::CompressPDF,
+            };
+  
+            cx.notify();
+        });
+
+        let home_sub = cx.subscribe(&home, |this: &mut Self, _emitter, event: &OpenPageEvent, cx| {
+            this.cur_page = match *event {
+                OpenPageEvent::Home => AppPages::Home,
+                OpenPageEvent::Explore => AppPages::Explore,
+                OpenPageEvent::Settings => AppPages::Settings,
+                OpenPageEvent::MergePDF => AppPages::MergePDF,
+                OpenPageEvent::SplitPDF => AppPages::SplitPDF,
+                OpenPageEvent::CompressPDF => AppPages::CompressPDF,
+            };
+  
+            cx.notify();
+        });
+
         Self {
-            navigation: cx.new(|cx| Navigation::new(cx)),
-            home: cx.new(|cx| ToolCards::new(cx)),
-            explore: cx.new(|_cx| TextPage::new("Explore".to_owned(), 0xF5F5FAFF)),
-            settings: cx.new(|_cx| TextPage::new("Settings".to_owned(), 0xF5F5FAFF)),
+            cur_page: AppPages::Home,
+            navigation: navigation,
+            home: home,
+            explore: explore,
+            settings: settings,
+            merge_pdf: merge_pdf,
+            split_pdf: split_pdf,
+            compress_pdf: compress_pdf,
+            subscriptions: vec![
+                navigation_sub,
+                home_sub,
+            ],
         }
     }
 }
@@ -29,10 +86,13 @@ impl Render for MainShell {
             .size_full()
             .p_10();
 
-        inner_page = match self.navigation.read(cx).active_route() {
-            AppRoute::Home => inner_page.child(self.home.clone()),
-            AppRoute::Explore => inner_page.child(self.explore.clone()),
-            AppRoute::Settings => inner_page.child(self.settings.clone()),
+        inner_page = match self.cur_page {
+            AppPages::Home => inner_page.child(self.home.clone()),
+            AppPages::Explore => inner_page.child(self.explore.clone()),
+            AppPages::Settings => inner_page.child(self.settings.clone()),
+            AppPages::MergePDF => inner_page.child(self.merge_pdf.clone()),
+            AppPages::SplitPDF => inner_page.child(self.split_pdf.clone()),
+            AppPages::CompressPDF => inner_page.child(self.compress_pdf.clone()),
         };
 
         div()

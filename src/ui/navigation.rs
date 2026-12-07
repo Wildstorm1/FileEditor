@@ -1,10 +1,10 @@
 /* Copyright (C) 2026 Charles Nitschke montyn09@gmail.com All Rights Reserved */
 
-use gpui::{ AppContext, Context, ElementId, Entity, IntoElement, ParentElement, Render, SharedString, Window, div };
+use gpui::{ AppContext, Context, EventEmitter, ElementId, Entity, IntoElement, ParentElement, Render, SharedString, Window, div };
 use gpui_material::{ Icon, IconName, NavigationItem, NavigationItems, NavigationRail, NavigationRailState };
+use super::pageevent::{ OpenPageEvent };
 
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub enum AppRoute {
+enum AppRoute {
     Home,
     Explore,
     Settings,
@@ -33,10 +33,6 @@ impl Navigation {
         }
     }
 
-    pub fn active_route(&self) -> AppRoute {
-        self.active_route
-    }
-
     fn select_route(&mut self, id: &SharedString, cx: &mut Context<Self>) {
         self.active_route = match id.as_ref() {
             "explore" => AppRoute::Explore,
@@ -44,9 +40,17 @@ impl Navigation {
             _ => AppRoute::Home,
         };
 
-        cx.notify();
+        cx.emit(
+            match self.active_route {
+                AppRoute::Home => OpenPageEvent::Home,
+                AppRoute::Explore => OpenPageEvent::Explore,
+                AppRoute::Settings => OpenPageEvent::Settings,
+            }
+        );
     }
 }
+
+impl EventEmitter<OpenPageEvent> for Navigation {}
 
 impl Render for Navigation {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
@@ -61,6 +65,7 @@ impl Render for Navigation {
             .selected(self.active_route.id())
             .on_select(cx.listener(|this, id: &SharedString, _window, cx| {
                 this.select_route(id, cx);
+                cx.notify();
             }));
 
         let rail = NavigationRail::new(ElementId::Name("nav-rail".into()), destinations)
