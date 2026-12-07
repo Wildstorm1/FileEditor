@@ -1,6 +1,6 @@
 /* Copyright (C) 2026 Charles Nitschke montyn09@gmail.com All Rights Reserved */
 
-use gpui::{ AppContext, Context, Entity, IntoElement, ParentElement, Render, Styled, Subscription, Window, div };
+use gpui::{ AppContext, Context, Entity, IntoElement, InteractiveElement, ParentElement, Render, StatefulInteractiveElement, Styled, Subscription, Window, div };
 use super::textpage::TextPage;
 use super::toolcards::ToolCards;
 use super::navigation::{ Navigation };
@@ -86,7 +86,9 @@ impl MainShell {
 impl Render for MainShell {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let mut inner_page = div()
+            .id("inner-page-container")
             .size_full()
+            .overflow_y_scroll()
             .p_10();
 
         inner_page = match self.cur_page {
