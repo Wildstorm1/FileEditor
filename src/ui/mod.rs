@@ -2,6 +2,7 @@
 
 mod shell;
 mod textpage;
+mod toolcards;
 mod navigation;
 
 pub use shell::{ MainShell };
