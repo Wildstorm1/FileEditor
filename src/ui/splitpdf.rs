@@ -1,6 +1,6 @@
 /* Copyright (C) 2026 Charles Nitschke montyn09@gmail.com All Rights Reserved */
 
-use gpui::{ Context, IntoElement, ParentElement, Render, Styled, Window, div, rgb };
+use gpui_kit::{ Context, IntoElement, ParentElement, Render, Styled, Window, div, rgb };
 
 pub struct SplitPDFRoot {}
 

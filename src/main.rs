@@ -2,20 +2,23 @@
 
 mod ui;
 
-use gpui::{ AppContext, QuitMode, WindowOptions };
-use gpui_material::{ MaterialRoot, MaterialTheme };
+use gpui_kit::{ application, init, open_window, AppContext, WindowOptions };
+use gpui_kit::assets::{ Assets };
+use gpui_kit::component::{ Theme, ThemeMode };
 use ui::MainShell;
 
 fn main() {
-    gpui_platform::application()
-        .with_quit_mode(QuitMode::LastWindowClosed)
+    application()
+        .with_assets(Assets)
         .run(|cx| {
-            gpui_material::init(MaterialTheme::default(), cx);
+            init(cx);
 
-            MaterialRoot::open_window(
+            Theme::change(ThemeMode::Dark, None, cx);
+
+            open_window(
                 WindowOptions::default(),
                 cx,
-                |_, cx| cx.new(|cx| MainShell::new(cx))
+                |_, cx| { cx.new(|cx| MainShell::new(cx)) }
             ).unwrap();
         });
 }

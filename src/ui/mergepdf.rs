@@ -1,8 +1,8 @@
 /* Copyright (C) 2026 Charles Nitschke montyn09@gmail.com All Rights Reserved */
 
-use gpui::{ App, Context, ElementId, IntoElement, ParentElement, PathPromptOptions, Render, RenderOnce, Styled, Window, div, px };
-use gpui_material::theme::{ CornerShape, TypeRole };
-use gpui_material::{ Card, CardVariant, Icon, IconName, LogicalEdges, Text };
+use gpui_kit::{ App, Context, ElementId, InteractiveElement, IntoElement, ParentElement, PathPromptOptions, Render, RenderOnce, StatefulInteractiveElement, Styled, Window, div, px };
+use gpui_kit::component::{ ActiveTheme, Icon, IconName };
+use gpui_kit::component::group_box::{ GroupBox, GroupBoxVariants };
 use std::path::PathBuf;
 
 #[derive(IntoElement)]
@@ -29,33 +29,22 @@ impl RenderOnce for PDFFileCard {
 
         div()
             .child(
-                Card::new(self.id.clone())
-                    .variant(CardVariant::Outlined)
-                    .shape(CornerShape::uniform(8.0))
-                    .content_padding(LogicalEdges::all(10.0))
-                    .on_activate(move |_window, cx| {
-                        println!("Clicked file: {:?}", file_name);
-                    })
+                GroupBox::new()
+                    .outline()
                     .child(
                         div()
                             .h_32()
-                            .min_w(px(200.0))
+                            .w(px(200.0))
                             .flex()
                             .flex_col()
                             .gap_3()
                             .justify_start()
                             .items_start()
                             .child(
-                                Icon::new(IconName::LightMode)
-                                    .filled(true)
-                                    .size(px(24.0))
+                                Icon::new(IconName::Sun)
                             )
-                            .child(
-                                Text::new(self.file_path.file_name().unwrap().to_str().unwrap())
-                                    .role(TypeRole::TitleLarge)
-                                    .wrap()
-                            )
-                    )                
+                            .child(file_name)
+                    )       
             )
     }
 }
@@ -74,7 +63,6 @@ impl MergePDFRoot {
 
 impl Render for MergePDFRoot {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let view = cx.weak_entity();
         let mut file_cards = vec![];
 
         for i in 0..self.file_paths.len() {
@@ -95,13 +83,23 @@ impl Render for MergePDFRoot {
             .child(
                 div()
                     .child(
-                        Card::new("add-file")
-                            .variant(CardVariant::Outlined)
-                            .shape(CornerShape::uniform(8.0))
-                            .content_padding(LogicalEdges::all(10.0))
-                            .on_activate(move |_window, cx| {
-                                let view_handle = view.clone();
-
+                        div()
+                            .id("add-file-card")
+                            .flex()
+                            .flex_col()
+                            .size_full()
+                            .min_h_32()
+                            .p_4()
+                            .gap_3()
+                            .justify_start()
+                            .items_start()
+                            .rounded(cx.theme().radius)
+                            .border_1()
+                            .border_color(cx.theme().border)
+                            .bg(cx.theme().background)
+                            .cursor_pointer()
+                            .hover(|style| style.bg(cx.theme().secondary))
+                            .on_click(cx.listener(|this, _event, _window, cx| {
                                 let paths_receiver = cx.prompt_for_paths(PathPromptOptions {
                                     files: true,
                                     directories: false,
@@ -109,7 +107,7 @@ impl Render for MergePDFRoot {
                                     prompt: Some("Select PDFs".into()),
                                 });
 
-                                cx.spawn(async move |cx| {
+                                cx.spawn(async move |view_handle, cx| {
                                     let paths = paths_receiver.await;
 
                                     if paths.is_err() {
@@ -148,7 +146,7 @@ impl Render for MergePDFRoot {
                                     }
                                 })
                                 .detach();
-                            })
+                            }))
                             .child(
                                 div()
                                     .h_32()
@@ -158,17 +156,11 @@ impl Render for MergePDFRoot {
                                     .gap_3()
                                     .justify_start()
                                     .items_start()
+                                    .child("Add Files")
                                     .child(
-                                        Text::new("Add Files")
-                                            .role(TypeRole::TitleLarge)
-                                            .wrap()
+                                        Icon::new(IconName::Plus)
                                     )
-                                    .child(
-                                        Icon::new(IconName::Add)
-                                            .filled(true)
-                                            .size(px(24.0))
-                                    )
-                            )                        
+                            )
                     )
             )
     }

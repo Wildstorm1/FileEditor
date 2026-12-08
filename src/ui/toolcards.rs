@@ -1,8 +1,7 @@
 /* Copyright (C) 2026 Charles Nitschke montyn09@gmail.com All Rights Reserved */
 
-use gpui::{ AppContext, Context, ElementId, Entity, EventEmitter, IntoElement, ParentElement, Render, Styled, Subscription, Window, container_query, div, px };
-use gpui_material::theme::{ CornerShape, TypeRole, LogicalEdges };
-use gpui_material::{ Card, CardVariant, Text, Icon, IconName };
+use gpui_kit::{ AppContext, Context, ElementId, Entity, EventEmitter, InteractiveElement, IntoElement, ParentElement, Render, StatefulInteractiveElement, Styled, Subscription, Window, container_query, div, px };
+use gpui_kit::component::{ ActiveTheme, Icon, IconName };
 use super::pageevent::{ OpenPageEvent };
 
 struct ToolCard {
@@ -14,13 +13,13 @@ struct ToolCard {
 
 impl ToolCard {
     pub fn new(
-        id: ElementId,
+        id: impl Into<ElementId>,
         on_click_event: OpenPageEvent,
         tool_name: String,
         tool_description: String,
     ) -> Self {
         Self {
-            id: id,
+            id: id.into(),
             on_click_event: on_click_event,
             tool_name: tool_name,
             tool_description: tool_description,
@@ -32,39 +31,45 @@ impl EventEmitter<OpenPageEvent> for ToolCard {}
 
 impl Render for ToolCard {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let view = cx.weak_entity();
-
-        Card::new(self.id.clone())
-            .variant(CardVariant::Outlined)
-            .shape(CornerShape::uniform(8.0))
-            .content_padding(LogicalEdges::all(10.0))
-            .on_activate(move |_window, cx| {
-                view.update(cx, |_this, cx| {
-                    cx.emit(_this.on_click_event);
-                }).unwrap();
-            })
+        div()
+            .id(self.id.clone())
+            .flex()
+            .flex_col()
+            .size_full()
+            .min_h_32()
+            .p_4()
+            .gap_3()
+            .justify_start()
+            .items_start()
+            .rounded(cx.theme().radius)
+            .border_1()
+            .border_color(cx.theme().border)
+            .bg(cx.theme().background)
+            .cursor_pointer()
+            .hover(|style| style.bg(cx.theme().secondary))
+            .on_click(cx.listener(|this, _event, _window, cx| {
+                cx.emit(this.on_click_event);
+            }))
             .child(
                 div()
-                    .h_32()
                     .flex()
                     .flex_col()
+                    .p_2()
+                    .min_h_32()
+                    .h_full()
                     .gap_3()
                     .justify_start()
                     .items_start()
                     .child(
-                        Icon::new(IconName::LightMode)
-                            .filled(true)
-                            .size(px(24.0))
+                        Icon::new(IconName::Sun)
                     )
                     .child(
-                        Text::new(self.tool_name.clone())
-                            .role(TypeRole::TitleLarge)
-                            .wrap()
+                        div()
+                            .child(self.tool_name.clone())
                     )
                     .child(
-                        Text::new(self.tool_description.clone())
-                            .role(TypeRole::BodySmall)
-                            .wrap()
+                        div()
+                            .child(self.tool_description.clone())
                     )
             )
     }
@@ -79,7 +84,7 @@ impl ToolCards {
     pub fn new(cx: &mut Context<Self>) -> Self {
         let merge_card = cx.new(|_cx| {
             ToolCard::new(
-                ElementId::Name("merge-card".into()),
+                "merge-pdf",
                 OpenPageEvent::MergePDF,
                 "Merge PDF".to_owned(),
                 "Easily combine multiple PDFs together in any order.".to_owned()
@@ -92,7 +97,7 @@ impl ToolCards {
 
         let split_card = cx.new(|_cx| {
             ToolCard::new(
-                ElementId::Name("split-card".into()),
+                "split-pdf",
                 OpenPageEvent::SplitPDF,
                 "Split PDF".to_owned(),
                 "Separate out one or more pages into new PDFs.".to_owned()
@@ -105,7 +110,7 @@ impl ToolCards {
 
         let compress_card = cx.new(|_cx| {
             ToolCard::new(
-                ElementId::Name("compress-card".into()),
+                "compress-pdf",
                 OpenPageEvent::CompressPDF,
                 "Compress PDF".to_owned(),
                 "Optimize your PDF for size while retaining quality.".to_owned()
@@ -150,6 +155,7 @@ impl Render for ToolCards {
                 .grid_cols(cols)
                 .gap(gap)
                 .w_full()
+                .items_stretch()
                 .children(tools)
         })
     }

@@ -1,6 +1,6 @@
 /* Copyright (C) 2026 Charles Nitschke montyn09@gmail.com All Rights Reserved */
 
-use gpui::{ AppContext, Context, Entity, IntoElement, InteractiveElement, ParentElement, Render, StatefulInteractiveElement, Styled, Subscription, Window, div };
+use gpui_kit::{ AppContext, Context, Entity, IntoElement, InteractiveElement, ParentElement, Render, StatefulInteractiveElement, Styled, Subscription, Window, div };
 use super::textpage::TextPage;
 use super::toolcards::ToolCards;
 use super::navigation::{ Navigation };
@@ -32,10 +32,10 @@ pub struct MainShell {
 
 impl MainShell {
     pub fn new(cx: &mut Context<Self>) -> Self {
-        let navigation = cx.new(|cx| Navigation::new(cx));
+        let navigation = cx.new(|cx| Navigation::new());
         let home = cx.new(|cx| ToolCards::new(cx));
-        let explore = cx.new(|_cx| TextPage::new("Explore".to_owned(), 0xF5F5FAFF));
-        let settings = cx.new(|_cx| TextPage::new("Settings".to_owned(), 0xF5F5FAFF));
+        let explore = cx.new(|_cx| TextPage::new("Explore".to_owned()));
+        let settings = cx.new(|_cx| TextPage::new("Settings".to_owned()));
         let merge_pdf = cx.new(|cx| MergePDFRoot::new(cx));
         let split_pdf = cx.new(|cx| SplitPDFRoot::new(cx));
         let compress_pdf = cx.new(|cx| CompressPDFRoot::new(cx));

@@ -1,20 +1,18 @@
 /* Copyright (C) 2026 Charles Nitschke montyn09@gmail.com All Rights Reserved */
 
-use gpui::{ Context, IntoElement, ParentElement, Render, Styled, Window, div, rgb };
+use gpui_kit::{ Context, IntoElement, ParentElement, Render, Styled, Window, div, rgb };
+use gpui_kit::component::theme;
 
 pub struct TextPage {
-    text: String,
-    background_color: u32,
+    text: String
 }
 
 impl TextPage {
     pub fn new(
-        text: String,
-        background_color: u32
+        text: String
     ) -> Self {
         Self {
-            text: text,
-            background_color: background_color,
+            text: text
         }
     }
 }
@@ -26,23 +24,21 @@ impl Render for TextPage {
             .flex()
             .flex_col()
             .gap_3()
-            .bg(rgb(0xffffff))
             .justify_center()
             .items_center()
             .shadow_lg()
             .text_xl()
-            .text_color(rgb(0x505050))
             .child(format!("{}", &self.text))
             .child(
                 div()
                     .flex()
                     .gap_2()
-                    .child(div().size_8().bg(gpui::red()))
-                    .child(div().size_8().bg(gpui::green()))
-                    .child(div().size_8().bg(gpui::blue()))
-                    .child(div().size_8().bg(gpui::yellow()))
-                    .child(div().size_8().bg(gpui::black()))
-                    .child(div().size_8().bg(gpui::white())),
+                    .child(div().size_8().bg(theme::red_700()))
+                    .child(div().size_8().bg(theme::green_700()))
+                    .child(div().size_8().bg(theme::blue_700()))
+                    .child(div().size_8().bg(theme::yellow_700()))
+                    .child(div().size_8().bg(theme::orange_700()))
+                    .child(div().size_8().bg(theme::purple_700())),
             )
     }
 }

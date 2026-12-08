@@ -1,7 +1,11 @@
 /* Copyright (C) 2026 Charles Nitschke montyn09@gmail.com All Rights Reserved */
 
-use gpui::{ AppContext, Context, EventEmitter, ElementId, Entity, IntoElement, ParentElement, Render, SharedString, Window, div };
-use gpui_material::{ Icon, IconName, NavigationItem, NavigationItems, NavigationRail, NavigationRailState };
+use gpui_kit::{ Context, EventEmitter, IntoElement, ParentElement, Render, Styled, Window, div, relative };
+use gpui_kit::base::{ Side };
+use gpui_kit::prelude::{ FluentBuilder };
+use gpui_kit::component::{ Icon, IconName };
+use gpui_kit::component::sidebar::{ Sidebar, SidebarGroup, SidebarMenu, SidebarMenuItem };
+use gpui_kit::component::button::{ Button };
 use super::pageevent::{ OpenPageEvent };
 
 enum AppRoute {
@@ -22,23 +26,19 @@ impl AppRoute {
 
 pub struct Navigation {
     active_route: AppRoute,
-    rail_state: Entity<NavigationRailState>,
+    collapsed: bool,
 }
 
 impl Navigation {
-    pub fn new(cx: &mut Context<Self>) -> Self {
+    pub fn new() -> Self {
         Self {
             active_route: AppRoute::Home,
-            rail_state: cx.new(|_| NavigationRailState::default()),
+            collapsed: false,
         }
     }
 
-    fn select_route(&mut self, id: &SharedString, cx: &mut Context<Self>) {
-        self.active_route = match id.as_ref() {
-            "explore" => AppRoute::Explore,
-            "settings" => AppRoute::Settings,
-            _ => AppRoute::Home,
-        };
+    fn select_route(&mut self, route: AppRoute, cx: &mut Context<Self>) {
+        self.active_route = route;
 
         cx.emit(
             match self.active_route {
@@ -48,30 +48,82 @@ impl Navigation {
             }
         );
     }
+
+    fn toggle_collapse(&mut self, cx: &mut Context<Self>) {
+        self.collapsed = !self.collapsed;
+        cx.notify();
+    }
 }
 
 impl EventEmitter<OpenPageEvent> for Navigation {}
 
 impl Render for Navigation {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let destinations = NavigationItems::new(
-            "main-nav",
-            "label",
-            [
-                NavigationItem::new("home", "Home").icon(Icon::new(IconName::Add)),
-                NavigationItem::new("explore", "Explore").icon(Icon::new(IconName::Archive)),
-                NavigationItem::new("settings", "Settings").icon(Icon::new(IconName::Check)),
-            ])
-            .selected(self.active_route.id())
-            .on_select(cx.listener(|this, id: &SharedString, _window, cx| {
-                this.select_route(id, cx);
-                cx.notify();
-            }));
-
-        let rail = NavigationRail::new(ElementId::Name("nav-rail".into()), destinations)
-            .state(&self.rail_state);
-        
         div()
-            .child(rail)
+            .child(
+                Sidebar::new("navigation-sidebar")
+                    .border_1()
+                    .side(Side::Right)
+                    .collapsible(true)
+                    .collapsed(self.collapsed)
+                    .header(
+                        div()
+                            .flex()
+                            .flex_row()
+                            .w_full()
+                            .justify_between()
+                            .items_baseline()
+                            .when(!self.collapsed, |this| {
+                                this.child(
+                                    div()
+                                        .line_height(relative(1.0))
+                                        .child("File Editor")
+                                )
+                            })
+                            .child(
+                                Button::new("navigation-collapse-toggle")
+                                    .icon(
+                                        Icon::new(
+                                            if self.collapsed { IconName::Maximize } else { IconName::Minimize }
+                                        )
+                                    )
+                                    .on_click(
+                                        cx.listener(|this, _event, _window, cx| {
+                                            this.toggle_collapse(cx);
+                                        })
+                                    )
+                                    .tooltip(
+                                        if self.collapsed { "Maximize" } else { "Minimize" }
+                                    )
+                            )
+                    )
+                    .child(
+                        SidebarGroup::new("Navigation")
+                            .child(
+                                SidebarMenu::new()
+                                    .child(
+                                        SidebarMenuItem::new("Home")
+                                            .icon(IconName::Building2)
+                                            .on_click(cx.listener(|this, _event, _window, cx| {
+                                                this.select_route(AppRoute::Home, cx);
+                                            }))
+                                    )
+                                    .child(
+                                        SidebarMenuItem::new("Explore")
+                                            .icon(IconName::Info)
+                                            .on_click(cx.listener(|this, _event, _window, cx| {
+                                                this.select_route(AppRoute::Explore, cx);
+                                            }))
+                                    )
+                                    .child(
+                                        SidebarMenuItem::new("Settings")
+                                            .icon(IconName::Settings)
+                                            .on_click(cx.listener(|this, _event, _window, cx| {
+                                                this.select_route(AppRoute::Settings, cx);
+                                            }))
+                                    )
+                            )
+                    )
+            )
     }
 }
