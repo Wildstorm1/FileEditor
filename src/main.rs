@@ -1,6 +1,7 @@
 /* Copyright (C) 2026 Charles Nitschke montyn09@gmail.com All Rights Reserved */
 
 mod ui;
+mod pdfs;
 
 use gpui_kit::{ application, init, open_window, AppContext, WindowOptions };
 use gpui_kit::assets::{ Assets };
