@@ -4,7 +4,7 @@ use super::document_reader::{ DocumentReader };
 use super::document_writer::{ DocumentWriter };
 use super::utils::{ DocumentUtils };
 use std::collections::{ BTreeMap };
-use lopdf::{ ObjectId };
+use lopdf::{ Dictionary, Object, ObjectId };
 use std::fmt::{ Display, Formatter };
 use std::error::Error;
 
@@ -19,7 +19,13 @@ impl Display for ViewError {
 
 impl Error for ViewError {}
 
-pub type ReaderId = u32;
+impl From<lopdf::Error> for ViewError {
+    fn from(err: lopdf::Error) -> Self {
+        ViewError {}
+    }
+}
+
+pub type ReaderId = usize;
 pub type ViewObjectId = (ReaderId, ObjectId);
 
 #[derive(Debug)]
@@ -47,9 +53,11 @@ impl <R: DocumentReader> View<R> {
 
         let mut reloc_table = BTreeMap::new();
 
-        document.iter().enumerate().for_each(|(index, offset)| {
-            reloc_table.insert((0, *offset), (index as u32 + 1, 0)); // TODO: Figure out valid range
+        /*
+        document.iter().enumerate().for_each(|(_index, offset)| {
+            reloc_table.insert((0, *offset), (offset.0, 0)); // TODO: Figure out valid range
         });
+        */
 
         Ok(Self {
             readers: vec![document],
@@ -63,7 +71,30 @@ impl <R: DocumentReader> View<R> {
      * @return ok if successful otherwise an error
      */
     pub fn write_to<W: DocumentWriter>(&self, mut writer: W) -> Result<(), ViewError> {
-        // ... code ... //
+        let mut trailer = Dictionary::new();
+        trailer.set(b"Root", Object::Reference((1, 0)));
+        writer.write_trailer(trailer)?;
+
+        // Create a catalog object, which contains document structure
+        let mut catalog = Dictionary::new();
+        catalog.set(b"Type", Object::Name(b"Catalog".to_vec()));
+        catalog.set(b"Pages", Object::Reference((2, 0)));
+        writer.write_object((1, 0), catalog)?;
+
+        // Create a root pages object, which is the root of the page tree
+        let mut pages_root = Dictionary::new();
+        pages_root.set(b"Type", Object::Name(b"Pages".to_vec()));
+        pages_root.set(b"Count", Object::Integer(1));
+        pages_root.set(b"Kids", Object::Array(vec![Object::Reference((3, 0))]));
+        writer.write_object((2, 0), pages_root)?;
+
+        let mut blank_page = Dictionary::new();
+        blank_page.set(b"Type", Object::Name(b"Page".to_vec()));
+        blank_page.set(b"Parent", Object::Reference((2, 0)));
+        blank_page.set(b"Resources", Object::Dictionary(Dictionary::new()));
+        blank_page.set(b"MediaBox", Object::Array(vec![ Object::Integer(0), Object::Integer(0), Object::Integer(612), Object::Integer(792) ]));
+        writer.write_object((3, 0), blank_page)?;
+
         writer.finish().map_err(|err| {
             println!("Error fetching page tree root {:?}", err);
             ViewError {}

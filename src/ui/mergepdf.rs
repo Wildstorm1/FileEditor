@@ -53,47 +53,6 @@ impl RenderOnce for PDFFileCard {
     }
 }
 
-/* --------------- CUSTOM CODE --------------- */
-
-/*
-fn save_to<P>(self, path: P, view: View) -> Result<(), ViewError>
-    where P: AsRef<Path>
-{
-    let mut document = Document::with_version("1.5");
-
-    // Inject a trailer, which just points to the catalog object at (0, 0)
-    let mut trailer = Dictionary::new();
-    trailer.set(b"Root", Object::Reference((0, 0)));
-    document.trailer = trailer;
-
-    // Create a catalog object, which contains document structure
-    let mut catalog = Dictionary::new();
-    catalog.set(b"Type", Object::Name(b"Catalog".to_vec()));
-    catalog.set(b"Pages", Object::Reference((1, 0)));
-    document.set_object((0, 0), catalog);
-
-    // Create a root pages object, which is the root of the page tree
-    let mut pages_root = Dictionary::new();
-    pages_root.set(b"Type", Object::Name(b"Pages".to_vec()));
-    pages_root.set(b"Count", Object::Integer(0));
-    pages_root.set(b"Kids", Object::Array(vec![]));
-    document.set_object((1, 0), pages_root);
-
-    document.max_id = document.objects.len() as u32;
-
-    match document.save(path) {
-        Ok(_out) => {
-            println!("document - {:?}", document);
-            Ok(())
-        },
-        Err(err) => {
-            println!("Error saving: {:?}", err);
-            Err(ViewError {})
-        }
-    }
-}
-*/
-
 pub struct MergePDFRoot {
     file_paths: Vec<PathBuf>,
 }

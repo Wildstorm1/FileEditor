@@ -1,7 +1,7 @@
 /* Copyright (C) 2026 Charles Nitschke montyn09@gmail.com All Rights Reserved */
 
 use super::document_writer::{ DocumentWriter };
-use lopdf::{ Document, Error, Object, ObjectId };
+use lopdf::{ Document, Error, Object, ObjectId, Dictionary };
 use std::path::{ Path, PathBuf };
 
 #[derive(Debug)]
@@ -28,7 +28,14 @@ impl DocumentWriter for InMemoryWriter {
         Ok(self.document.set_object(object_id, object))
     }
 
+    fn write_trailer(&mut self, dictionary: Dictionary) -> Result<(), Error> {
+        self.document.trailer = dictionary;
+        Ok(())
+    }
+
     fn finish(mut self) -> Result<(), Error> {
+        self.document.max_id = self.document.objects.len() as u32;
+
         println!("document - {:?}", self.document);
 
         match self.document.save(self.file_path) {
