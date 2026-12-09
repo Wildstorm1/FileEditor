@@ -1,7 +1,9 @@
 /* Copyright (C) 2026 Charles Nitschke montyn09@gmail.com All Rights Reserved */
 
+use super::relocation_table::{ RelocationTable };
 use super::document_reader::{ DocumentReader };
 use super::document_writer::{ DocumentWriter };
+use super::datatypes::{ ReaderObjectId };
 use super::utils::{ DocumentUtils };
 use std::collections::{ BTreeMap };
 use lopdf::{ Dictionary, Object, ObjectId };
@@ -25,21 +27,16 @@ impl From<lopdf::Error> for ViewError {
     }
 }
 
-pub type ReaderId = usize;
-pub type ViewObjectId = (ReaderId, ObjectId);
-
 #[derive(Debug)]
 pub struct View<R: DocumentReader> {
     readers: Vec<R>,
-    pages: Vec<ViewObjectId>,
-    relocation_table: BTreeMap<ViewObjectId, ObjectId>,
+    pages: Vec<ReaderObjectId>,
+    relocation_table: RelocationTable,
 }
 
 impl <R: DocumentReader> View<R> {
-    /*
-     * @param document - the document reader to use to build metadata representations with\
-     * @return a new view, a collection of data representing the PDF file
-     */
+    /// @param document - the document reader to use to build metadata representations with\
+    /// @return a new view, a collection of data representing the PDF file
     pub fn new(document: R) -> Result<Self, ViewError> {
         let pages = DocumentUtils::traverse_page_tree_page_order(&document)
             .map_err(|err| {
@@ -47,30 +44,25 @@ impl <R: DocumentReader> View<R> {
                 ViewError {}
             })?;
 
-        let pages = pages.iter().map(|offset| {
-            (0, *offset)
-        }).collect();
+        let mut reloc_table = RelocationTable::new((1, 0));
+        let mut page_list = vec![];
 
-        let mut reloc_table = BTreeMap::new();
-
-        /*
-        document.iter().enumerate().for_each(|(_index, offset)| {
-            reloc_table.insert((0, *offset), (offset.0, 0)); // TODO: Figure out valid range
-        });
-        */
+        for page in pages {
+            let reader_page = (0, page);
+            DocumentUtils::index_references(&mut reloc_table, &document, reader_page)?;
+            page_list.push(reader_page);
+        };
 
         Ok(Self {
             readers: vec![document],
-            pages: pages,
+            pages: page_list,
             relocation_table: reloc_table,
         })
     }
 
-    /*
-     * @param writer - the writer to flush the view to, copying data from underlying readers\
-     * @return ok if successful otherwise an error
-     */
-    pub fn write_to<W: DocumentWriter>(&self, mut writer: W) -> Result<(), ViewError> {
+    /// @param writer - the writer to flush the view to, copying data from underlying readers\
+    /// @return ok if successful otherwise an error
+    pub fn write_to<W: DocumentWriter>(mut self, mut writer: W) -> Result<(), ViewError> {
         let mut trailer = Dictionary::new();
         trailer.set(b"Root", Object::Reference((1, 0)));
         writer.write_trailer(trailer)?;
@@ -88,12 +80,26 @@ impl <R: DocumentReader> View<R> {
         pages_root.set(b"Kids", Object::Array(vec![Object::Reference((3, 0))]));
         writer.write_object((2, 0), pages_root)?;
 
+        // Remap everything to begin after the root objects
+        self.relocation_table.remap_from_base((3, 0));
+
         let mut blank_page = Dictionary::new();
         blank_page.set(b"Type", Object::Name(b"Page".to_vec()));
         blank_page.set(b"Parent", Object::Reference((2, 0)));
         blank_page.set(b"Resources", Object::Dictionary(Dictionary::new()));
         blank_page.set(b"MediaBox", Object::Array(vec![ Object::Integer(0), Object::Integer(0), Object::Integer(612), Object::Integer(792) ]));
         writer.write_object((3, 0), blank_page)?;
+
+        // Its assumed the relocation table includes all referenced keys for all pages
+
+        /*
+        for i in 0..self.pages.len() {
+            let page = self.pages[i];
+            let page_object = self.readers[page.0].read_object(page.1)?;
+
+            println!("Page {} - {:?} - {:?}", i, page, page_object);
+        }
+        */
 
         writer.finish().map_err(|err| {
             println!("Error fetching page tree root {:?}", err);

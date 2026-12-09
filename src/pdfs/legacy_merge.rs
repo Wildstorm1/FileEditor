@@ -1,10 +1,10 @@
 /*
- * @param doc - the document to search through\
- * @param page_id - the dictionary key of a page in the document\
- * @param key - the attribute whose value we want to obtain\
- * @return the value of the given attribute in the given page, following\
- * references in the object graph until a value is found\
- * @assumes - assumes the attribute name is inheritable via the PDF spec
+///@param doc - the document to search through\
+///@param page_id - the dictionary key of a page in the document\
+///@param key - the attribute whose value we want to obtain\
+///@return the value of the given attribute in the given page, following\
+///references in the object graph until a value is found\
+///@assumes - assumes the attribute name is inheritable via the PDF spec
  */
 fn search_for_inheritable_page_attribute(
     doc: &Document,
@@ -49,10 +49,10 @@ fn search_for_inheritable_page_attribute(
 }
 
 /*
- * @param doc - the document to search through\
- * @param page_id - the dictionary key of a page in the document\
- * @return a copy of the given page but with inheritable values\
- * referenced directly in the pages dictionary
+///@param doc - the document to search through\
+///@param page_id - the dictionary key of a page in the document\
+///@return a copy of the given page but with inheritable values\
+///referenced directly in the pages dictionary
  */
 fn inherit_page_attributes(
     doc: &Document,
