@@ -1,6 +1,6 @@
 /* Copyright (C) 2026 Charles Nitschke montyn09@gmail.com All Rights Reserved */
 
-use super::super::pdfs::{ InMemoryReader, View };
+use super::super::pdfs::{ InMemoryReader, InMemoryWriter, View };
 use gpui_kit::prelude::FluentBuilder;
 use gpui_kit::{ App, Context, ElementId, InteractiveElement, IntoElement, ParentElement, PathPromptOptions, Render, RenderOnce, StatefulInteractiveElement, Styled, Window, div, px };
 use gpui_kit::component::button::Button;
@@ -150,7 +150,12 @@ impl Render for MergePDFRoot {
 
                                 let lo_view = View::new(document_reader).unwrap();
                                 println!("view - {:?}", lo_view);
-                                //low_view.save_to(Into::<PathBuf>::into(final_file_handle)).unwrap();
+
+                                let document_writer = InMemoryWriter::new(
+                                    Into::<PathBuf>::into(final_file_handle)
+                                ).unwrap();
+
+                                lo_view.write_to(document_writer).unwrap();
                             })
                             .detach();
                         }))

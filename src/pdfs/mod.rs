@@ -1,9 +1,12 @@
 /* Copyright (C) 2026 Charles Nitschke montyn09@gmail.com All Rights Reserved */
 
 mod document_reader;
+mod document_writer;
 mod in_memory_reader;
+mod in_memory_writer;
 mod utils;
 mod view;
 
+pub use in_memory_writer::{ InMemoryWriter };
 pub use in_memory_reader::{ InMemoryReader };
 pub use view::{ View, ViewError };

@@ -2,7 +2,7 @@
 
 use super::document_reader::{ DocumentReader };
 use super::view::{ ReaderId, ViewObjectId };
-use std::collections::HashSet;
+use std::collections::{ BTreeMap, HashSet };
 use lopdf::{ ObjectId, Error };
 
 pub struct DocumentUtils {}
