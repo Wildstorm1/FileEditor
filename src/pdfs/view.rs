@@ -67,7 +67,6 @@ impl <R: DocumentReader> View<R> {
         self.relocation_table.remap_from_base((3, 0));
         let mut write_table = WriteTable::new();
 
-
         let mut trailer = Dictionary::new();
         trailer.set(b"Root", Object::Reference((1, 0)));
         writer.write_trailer(trailer)?;
@@ -78,24 +77,27 @@ impl <R: DocumentReader> View<R> {
         catalog.set(b"Pages", Object::Reference((2, 0)));
         writer.write_object((1, 0), catalog)?;
 
-        // Create a root pages object, which is the root of the page tree
+        // Write in the page tree, which can just by a single node
         let mut pages_root = Dictionary::new();
         pages_root.set(b"Type", Object::Name(b"Pages".to_vec()));
-        pages_root.set(b"Count", Object::Integer(1));
-        pages_root.set(b"Kids", Object::Array(vec![
-            Object::Reference(self.relocation_table.get(self.pages[0]).unwrap())
-        ]));
+        pages_root.set(b"Count", Object::Integer(self.pages.len() as i64));
+        pages_root.set(b"Kids", Object::Array(
+            self.pages.iter().map(|page_offset| {
+                Object::Reference(self.relocation_table.get(*page_offset).unwrap())
+            }).collect()
+        ));
         writer.write_object((2, 0), pages_root)?;
 
-
-        DocumentUtils::write_page(
-            &mut self.relocation_table,
-            &mut write_table, 
-            &mut writer,
-            &self.readers[0],
-            self.pages[0],
-            (2, 0),
-        )?;
+        for page_offset in self.pages {
+            DocumentUtils::write_page(
+                &mut self.relocation_table,
+                &mut write_table, 
+                &mut writer,
+                &self.readers[0],
+                page_offset,
+                (2, 0),
+            )?;            
+        }
 
         writer.finish().map_err(|err| {
             println!("Error fetching page tree root {:?}", err);
