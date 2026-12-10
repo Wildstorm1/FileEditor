@@ -5,8 +5,9 @@ use super::document_reader::{ DocumentReader };
 use super::document_writer::{ DocumentWriter };
 use super::write_table::{ WriteTable };
 use super::datatypes::{ ReaderId, ReaderObjectId };
+use super::page_tree::{ PageTree, PageTreeItem };
 use std::collections::{ HashSet };
-use lopdf::{ ObjectId, Error, Object };
+use lopdf::{ Dictionary, ObjectId, Error, Object };
 
 pub struct DocumentUtils {}
 
@@ -308,5 +309,64 @@ impl DocumentUtils {
         }
 
         Ok(())
+    }
+
+    /// Writes the whole of a document starting at the root of its page tree.\
+    /// 
+    /// @param relocation - the relocation table to translate references with\
+    /// @param written - a table which tracks what objects have already been written\
+    /// @param writer - a writable connection to a PDF\
+    /// @param readers - the readers to read objects with\
+    /// @param page_tree - the page tree which should be crawled and written to writer\
+    /// @return the offset of the root if the crawl was successful, error otherwise
+    pub fn write_page_tree<W: DocumentWriter, R: DocumentReader>(
+        relocation: &mut RelocationTable,
+        written: &mut WriteTable,
+        writer: &mut W,
+        readers: &Vec<R>,
+        page_tree: PageTree,
+    ) -> Result<ObjectId, Error> {
+        // We know a page tree must have at-least one root node, so this will be overwritten
+        let mut root_id = (0, 0);
+
+        let nodes = page_tree.iter_nodes(relocation)
+            .collect::<Vec<_>>();
+
+        for node in nodes {
+            match node {
+                PageTreeItem::Pages(pages) => {
+                    let mut pages_object = Dictionary::new();
+                    pages_object.set(b"Type", Object::Name(b"Pages".to_vec()));
+                    pages_object.set(b"Count", Object::Integer(pages.count as i64));
+                    pages_object.set(b"Kids", Object::Array(
+                        pages.kids.iter().map(|page_offset| {
+                            Object::Reference(*page_offset)
+                        }).collect()
+                    ));
+
+                    if pages.parent.is_none() {
+                        root_id = pages.location;
+                    } else {
+                        pages_object.set(b"Parent", Object::Reference(pages.parent.unwrap()));
+                    }
+
+                    writer.write_object(pages.location, pages_object)?;
+                },
+                PageTreeItem::Page(page) => {
+                    let page_offset = page.data_node;
+
+                    Self::write_page(
+                        relocation,
+                        written,
+                        writer,
+                        &readers[page_offset.0],
+                        page_offset,
+                        page.parent,
+                    )?;
+                }
+            }
+        }
+
+        Ok(root_id)
     }
 }

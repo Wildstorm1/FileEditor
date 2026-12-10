@@ -70,6 +70,12 @@ impl RelocationTable {
         self.base_offset = offset;
     }
 
+    /// @return the base offset all id's in this table are relative to
+    #[inline]
+    pub fn base_offset(&self) -> ObjectId {
+        self.base_offset
+    }
+
     /// @return an iterator over each of the relocations in the table\
     /// the order of the iterated relocations is arbitrary
     pub fn iter(&self) -> impl Iterator<Item = (ReaderObjectId, ObjectId)> {

@@ -1,5 +1,7 @@
 /* Copyright (C) 2026 Charles Nitschke montyn09@gmail.com All Rights Reserved */
 
+use crate::pdfs::page_tree::PageTree;
+
 use super::write_table::{ WriteTable };
 use super::relocation_table::{ RelocationTable };
 use super::document_reader::{ DocumentReader };
@@ -63,9 +65,28 @@ impl <R: DocumentReader> View<R> {
     /// @param writer - the writer to flush the view to, copying data from underlying readers\
     /// @return ok if successful otherwise an error
     pub fn write_to<W: DocumentWriter>(mut self, mut writer: W) -> Result<(), ViewError> {
+        // TODO: Pages need to inherit any data from their page trees before ripping everything apart
+
         // Remap everything to begin after the root objects
-        self.relocation_table.remap_from_base((3, 0));
+        // We know we write the catalog at (1, 0), so everything should go after that
+        self.relocation_table.remap_from_base((2, 0));
         let mut write_table = WriteTable::new();
+
+        // Create a page tree for the pages we have
+        let page_tree = PageTree::from_array(
+            self.pages.clone(),
+            &mut self.relocation_table,
+            self.readers.len(),
+        );
+
+        // Write the page tree, and along with it the whole document
+        let root_offset = DocumentUtils::write_page_tree(
+            &mut self.relocation_table,
+            &mut write_table,
+            &mut writer,
+            &self.readers,
+            page_tree
+        )?;
 
         let mut trailer = Dictionary::new();
         trailer.set(b"Root", Object::Reference((1, 0)));
@@ -74,30 +95,8 @@ impl <R: DocumentReader> View<R> {
         // Create a catalog object, which contains document structure
         let mut catalog = Dictionary::new();
         catalog.set(b"Type", Object::Name(b"Catalog".to_vec()));
-        catalog.set(b"Pages", Object::Reference((2, 0)));
+        catalog.set(b"Pages", Object::Reference(root_offset));
         writer.write_object((1, 0), catalog)?;
-
-        // Write in the page tree, which can just by a single node
-        let mut pages_root = Dictionary::new();
-        pages_root.set(b"Type", Object::Name(b"Pages".to_vec()));
-        pages_root.set(b"Count", Object::Integer(self.pages.len() as i64));
-        pages_root.set(b"Kids", Object::Array(
-            self.pages.iter().map(|page_offset| {
-                Object::Reference(self.relocation_table.get(*page_offset).unwrap())
-            }).collect()
-        ));
-        writer.write_object((2, 0), pages_root)?;
-
-        for page_offset in self.pages {
-            DocumentUtils::write_page(
-                &mut self.relocation_table,
-                &mut write_table, 
-                &mut writer,
-                &self.readers[0],
-                page_offset,
-                (2, 0),
-            )?;            
-        }
 
         writer.finish().map_err(|err| {
             println!("Error fetching page tree root {:?}", err);
