@@ -22,15 +22,15 @@ impl InMemoryReader {
 }
 
 impl DocumentReader for InMemoryReader {
-    fn read_object(&self, object_id: ObjectId) -> Result<&Object, Error> {
-        self.document.get_object(object_id)
+    fn read_object(&self, object_id: ObjectId) -> Result<Object, Error> {
+        self.document.get_object(object_id).map(|object| object.clone())
     }
 
     fn read_trailer(&self) -> Result<Dictionary, Error> {
         Ok(self.document.trailer.clone())
     }
 
-    fn iter(&self) -> impl Iterator<Item = &ObjectId> {
-        self.document.objects.keys().into_iter()
+    fn iter(&self) -> impl Iterator<Item = ObjectId> {
+        self.document.objects.keys().map(|key| { *key })
     }
 }

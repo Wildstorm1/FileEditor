@@ -4,6 +4,8 @@ use super::datatypes::{ ReaderObjectId };
 use std::collections::{ HashMap };
 use lopdf::{ ObjectId };
 
+/// A relocation table is used to map all old file objects to their new\
+/// locations
 #[derive(Debug)]
 pub struct RelocationTable {
     relocations: HashMap<ReaderObjectId, ObjectId>,
@@ -30,12 +32,14 @@ impl RelocationTable {
 
     /// @param offset - An offset to search for in the table\
     /// @return true if the table has a mapping for offset, false otherwise
+    #[inline]
     pub fn contains_key(&self, offset: ReaderObjectId) -> bool {
         self.relocations.contains_key(&offset)
     }
 
     /// @param offset - the offset to get a relocation of\
     /// @return the remapped location of the given offset, or none if no mapping exists
+    #[inline]
     pub fn get(&self, offset: ReaderObjectId) -> Option<ObjectId> {
         match self.relocations.get(&offset) {
             Some(value) => Some(
@@ -48,6 +52,7 @@ impl RelocationTable {
     /// Inserts the given offset into the table, assigning it a new relocation\
     /// @param offset - the offset to relocate\
     /// @requires offset is not (x, (0, y)), as this is reserved in the PDF spec
+    #[inline]
     pub fn insert(&mut self, offset: ReaderObjectId) {
         debug_assert!(offset.1.0 != 0);
         self.relocations.insert(offset, self.current_offset);
@@ -57,6 +62,7 @@ impl RelocationTable {
     /// Remaps all relocations in the table to begin at base\
     /// @param offset - A base object to start enumeration from\
     /// @requires offset generation to be 0 and at-least index 1
+    #[inline]
     pub fn remap_from_base(&mut self, offset: ObjectId) {
         debug_assert!(offset.1 == 0);
         debug_assert!(offset.0 != 0);

@@ -5,6 +5,7 @@ mod document_writer;
 mod in_memory_reader;
 mod in_memory_writer;
 mod relocation_table;
+mod write_table;
 mod datatypes;
 mod utils;
 mod view;

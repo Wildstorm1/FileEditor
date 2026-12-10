@@ -1,10 +1,10 @@
 /* Copyright (C) 2026 Charles Nitschke montyn09@gmail.com All Rights Reserved */
 
-use crate::pdfs::datatypes::ReaderObjectId;
-
 use super::relocation_table::{ RelocationTable };
 use super::document_reader::{ DocumentReader };
-use super::datatypes::{ ReaderId };
+use super::document_writer::{ DocumentWriter };
+use super::write_table::{ WriteTable };
+use super::datatypes::{ ReaderId, ReaderObjectId };
 use std::collections::{ HashSet };
 use lopdf::{ ObjectId, Error, Object };
 
@@ -51,8 +51,8 @@ impl DocumentUtils {
 
         while !stack.is_empty() {
             let tree_node_offset = stack.pop().unwrap();
-            let tree_node = reader.read_object(tree_node_offset)?
-                .as_dict()?;
+            let tree_node = reader.read_object(tree_node_offset)?;
+            let tree_node_dict = tree_node.as_dict()?;
 
             if visited.contains(&tree_node_offset) {
                 return Err(Error::ReferenceCycle(tree_node_offset));
@@ -61,10 +61,10 @@ impl DocumentUtils {
             visited.insert(tree_node_offset);
 
             // Check if the node is a leaf (ie, is a Page)
-            if tree_node.get(b"Type")?.as_name()? == b"Page" {
+            if tree_node_dict.get(b"Type")?.as_name()? == b"Page" {
                 traverse.push(tree_node_offset);
             } else {
-                let kids = tree_node.get(b"Kids")?.as_array()?;
+                let kids = tree_node_dict.get(b"Kids")?.as_array()?;
 
                 for kid_i in (0..kids.len()).rev() {
                     stack.push(kids[kid_i].as_reference()?);
@@ -188,7 +188,7 @@ impl DocumentUtils {
         while !stack.is_empty() {
             let current_id = stack.pop().unwrap();
             let current_object = reader.read_object(current_id.1)?;
-            let object_references = Self::scrape_references(current_object);
+            let object_references = Self::scrape_references(&current_object);
 
             for reference in object_references {
                 let rooted_reference = (root.0, reference);
@@ -197,6 +197,113 @@ impl DocumentUtils {
                     stack.push(rooted_reference);
                     relocation.insert(rooted_reference);
                 }
+            }
+        }
+
+        Ok(())
+    }
+
+    /// Function will crawl through the object graph of the given object and\
+    /// write them all to their new locations. If an object has already been written\
+    /// then it is skipped. This can happen when multiple objects share the same\
+    /// underlying properties, say an image. Assumes the relocation table contains\
+    /// all references for reachable objects
+    /// 
+    /// You should be careful what you call this function on. Be careful not to write\
+    /// pages using this function for example, as it will also write every other object\
+    /// via crawling through the page tree
+    /// 
+    /// You should also note that objects for each reader are isolated graphs\
+    /// as pointers from each reader point to objects only within that reader
+    /// 
+    /// @param relocation - the relocation table to translate references with\
+    /// @param written - a table which tracks what objects have already been written\
+    /// @param writer - a writable connection to a PDF\
+    /// @param reader - the reader to read objects with\
+    /// @param root - the id of the root object to begin crawling at\
+    /// @return ok if the crawl was successful, error otherwise
+    pub fn write_recursive<W: DocumentWriter, R: DocumentReader>(
+        relocation: &mut RelocationTable,
+        written: &mut WriteTable,
+        writer: &mut W,
+        reader: &R,
+        root: ReaderObjectId,
+    ) -> Result<(), Error> {
+        if written.is_written(root) {
+            return Ok(());
+        }
+
+        let mut stack = vec![root];
+        written.set_written(root);
+
+        while !stack.is_empty() {
+            // Load in the current object
+            let current_id = stack.pop().unwrap();
+            let current_object = reader.read_object(current_id.1)?;
+
+            // Translate it into a relocated object and write it
+            let relocated_object = Self::relocate_object(relocation, current_id.0, &current_object);
+            let relocated_offset = relocation.get(current_id).ok_or(Error::ObjectIdMismatch)?;
+            writer.write_object(relocated_offset, relocated_object)?;
+
+            // Explore the old object to also write its dependencies
+            let current_references = Self::scrape_references(&current_object);
+
+            for reference in current_references {
+                let rooted_reference = (root.0, reference);
+
+                if !written.is_written(rooted_reference) {
+                    stack.push(rooted_reference);
+                    written.set_written(rooted_reference);
+                }
+            }
+        }
+
+        Ok(())
+    }
+
+    /// Special function used to write a page to the writer\
+    /// this is necessary because writing with write_recursive will\
+    /// copy the whole old page-table. The page to be written will point\
+    /// to the given parent node
+    /// 
+    /// @param relocation - the relocation table to translate references with\
+    /// @param written - a table which tracks what objects have already been written\
+    /// @param writer - a writable connection to a PDF\
+    /// @param reader - the reader to read objects with\
+    /// @param root - the id of the root page object to begin crawling at\
+    /// @param parent - the id of the parent node in the page tree to point this page at\
+    /// @return ok if the crawl was successful, error otherwise
+    pub fn write_page<W: DocumentWriter, R: DocumentReader>(
+        relocation: &mut RelocationTable,
+        written: &mut WriteTable,
+        writer: &mut W,
+        reader: &R,
+        root: ReaderObjectId,
+        parent: ObjectId,
+    ) -> Result<(), Error> {
+        if written.is_written(root) {
+            return Ok(());
+        }
+
+        // Read the page, relocate it, and replace its parent pointer with the new value
+        let page = reader.read_object(root.1)?;
+        let old_parent = page.as_dict()?.get(b"Parent")?.as_reference()?;
+
+        let mut relocated_page = Self::relocate_object(relocation, root.0, &page);
+        let page_dictionary = relocated_page.as_dict_mut()?;
+        page_dictionary.set(b"Parent", Object::Reference(parent));
+
+        // Write the relocated page
+        let page_relocation = relocation.get(root).ok_or(Error::ObjectIdMismatch)?;
+        writer.write_object(page_relocation, relocated_page)?;
+
+        // Scrape out the dependencies and write each one of them, skipping the parent reference
+        let dependency_references = Self::scrape_references(&page);
+
+        for reference in dependency_references {
+            if reference != old_parent {
+                Self::write_recursive(relocation, written, writer, reader, (root.0, reference))?;
             }
         }
 

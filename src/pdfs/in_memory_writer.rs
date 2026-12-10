@@ -34,7 +34,15 @@ impl DocumentWriter for InMemoryWriter {
     }
 
     fn finish(mut self) -> Result<(), Error> {
-        self.document.max_id = self.document.objects.len() as u32;
+        // It is very important that the max_id is correct, since the trailer will be
+        // written after as another object which you do not want to collide with another existing
+        // value
+        let last_object_id = match self.document.objects.last_entry() {
+            Some(item) => Ok(*item.key()),
+            None => Err(Error::ObjectIdMismatch),
+        }?;
+
+        self.document.max_id = last_object_id.0;
 
         println!("document - {:?}", self.document);
 
