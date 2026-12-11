@@ -1,6 +1,6 @@
 /* Copyright (C) 2026 Charles Nitschke montyn09@gmail.com All Rights Reserved */
 
-use super::datatypes::{ ReaderObjectId };
+use super::datatypes::{ ReaderObjectId, ReaderId };
 use std::collections::{ HashMap };
 use lopdf::{ ObjectId };
 
@@ -57,6 +57,20 @@ impl RelocationTable {
         debug_assert!(offset.1.0 != 0);
         self.relocations.insert(offset, self.current_offset);
         self.current_offset = (self.current_offset.0 + 1, self.current_offset.1);
+    }
+
+    /// Shifts reader id's by the given amount\
+    /// @param shift_by - the amount to shift reader ids by\
+    /// @effects changes the reader id of each key in the relocation table by the amount
+    #[inline]
+    pub fn remap_reader_ids(&mut self, shift_by: ReaderId) {
+        let mut rebased = HashMap::new();
+
+        for (key, value) in self.iter() {
+            rebased.insert((key.0 + shift_by, key.1), value);
+        }
+
+        self.relocations = rebased;
     }
 
     /// Remaps all relocations in the table to begin at base\

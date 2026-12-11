@@ -39,7 +39,7 @@ pub struct View<R: DocumentReader> {
 impl <R: DocumentReader> View<R> {
     /// @param document - the document reader to use to build metadata representations with\
     /// @return a new view, a collection of data representing the PDF file
-    pub fn new(document: R) -> Result<Self, ViewError> {
+    pub fn new_from_reader(document: R) -> Result<Self, ViewError> {
         let pages = DocumentUtils::traverse_page_tree_page_order(&document)
             .map_err(|err| {
                 println!("Error fetching page tree root {:?}", err);
@@ -102,5 +102,42 @@ impl <R: DocumentReader> View<R> {
             println!("Error fetching page tree root {:?}", err);
             ViewError {}
         })
+    }
+
+    /// Merges the given views together in the given order\
+    /// @param views - the individual pdf views to merge together\
+    /// @requires length of views to be larger than 1
+    pub fn merge(views: Vec<Self>) -> Self {
+        debug_assert!(views.len() >= 1);
+
+        let mut merged_view = Self {
+            readers: vec![],
+            pages: vec![],
+            relocation_table: RelocationTable::new((1, 0)),
+        };
+
+        for mut view in views {
+            // Relocate the new view's readers by the new number of readers
+            let new_reader_base = merged_view.readers.len();
+            view.relocation_table.remap_reader_ids(new_reader_base);
+
+            // Relocate all objects in the old view to the new view
+            for (key, _) in view.relocation_table.iter() {
+                merged_view.relocation_table.insert(key);
+            }
+
+            // Push readers for the old view onto the new view
+            for reader in view.readers {
+                merged_view.readers.push(reader);
+            }
+
+            // Push pages onto the pages array, renumbering the reader to point to
+            // its new index
+            for page in view.pages {
+                merged_view.pages.push((page.0 + new_reader_base, page.1));
+            }
+        }
+
+        merged_view
     }
 }

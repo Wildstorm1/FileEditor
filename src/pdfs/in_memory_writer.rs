@@ -17,7 +17,7 @@ impl InMemoryWriter {
         Ok(
             Self {
                 file_path: path.as_ref().to_path_buf(),
-                document: Document::with_version("1.5"),
+                document: Document::with_version("2.0"),
             }
         )
     }
@@ -43,8 +43,6 @@ impl DocumentWriter for InMemoryWriter {
         }?;
 
         self.document.max_id = last_object_id.0;
-
-        println!("document - {:?}", self.document);
 
         match self.document.save(self.file_path) {
             Ok(_out) => {

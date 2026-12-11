@@ -103,18 +103,19 @@ impl Render for MergePDFRoot {
                                     this.file_paths.clone()
                                 }).unwrap();
 
-                                let document_reader = InMemoryReader::new(
-                                    input_file_paths[0].clone()
-                                ).unwrap();
+                                let views = input_file_paths.iter().map(|path| {
+                                    let document_reader = InMemoryReader::new(path.clone()).unwrap();
 
-                                let lo_view = View::new(document_reader).unwrap();
-                                println!("view - {:?}", lo_view);
+                                    View::new_from_reader(document_reader).unwrap()
+                                }).collect::<Vec<_>>();
+
+                                let merged_view = View::merge(views);
 
                                 let document_writer = InMemoryWriter::new(
                                     Into::<PathBuf>::into(final_file_handle)
                                 ).unwrap();
 
-                                lo_view.write_to(document_writer).unwrap();
+                                merged_view.write_to(document_writer).unwrap();
                             })
                             .detach();
                         }))
