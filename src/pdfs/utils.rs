@@ -363,6 +363,8 @@ impl DocumentUtils {
             return Ok(());
         }
 
+        written.set_written(root);
+
         // Read the page, inheriting parent properties if they don't exist on the page
         let page = Self::inherit_page_attributes(reader, root)?;
         let old_parent = page.as_dict()?.get(b"Parent")?.as_reference()?;

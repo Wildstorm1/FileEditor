@@ -65,8 +65,6 @@ impl <R: DocumentReader> View<R> {
     /// @param writer - the writer to flush the view to, copying data from underlying readers\
     /// @return ok if successful otherwise an error
     pub fn write_to<W: DocumentWriter>(mut self, mut writer: W) -> Result<(), ViewError> {
-        // TODO: Pages need to inherit any data from their page trees before ripping everything apart
-
         // Remap everything to begin after the root objects
         // We know we write the catalog at (1, 0), so everything should go after that
         self.relocation_table.remap_from_base((2, 0));
