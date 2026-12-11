@@ -13,37 +13,37 @@ use std::fmt::{ Display, Formatter };
 use std::error::Error;
 
 #[derive(Debug)]
-pub struct ViewError {}
+pub struct PDFDocumentError {}
 
-impl Display for ViewError {
+impl Display for PDFDocumentError {
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
         write!(f, "error with pdf view")
     }
 }
 
-impl Error for ViewError {}
+impl Error for PDFDocumentError {}
 
-impl From<lopdf::Error> for ViewError {
+impl From<lopdf::Error> for PDFDocumentError {
     fn from(err: lopdf::Error) -> Self {
-        ViewError {}
+        PDFDocumentError {}
     }
 }
 
 #[derive(Debug)]
-pub struct View<R: DocumentReader> {
+pub struct PDFDocument<R: DocumentReader> {
     readers: Vec<R>,
     pages: Vec<ReaderObjectId>,
     relocation_table: RelocationTable,
 }
 
-impl <R: DocumentReader> View<R> {
-    /// @param document - the document reader to use to build metadata representations with\
-    /// @return a new view, a collection of data representing the PDF file
-    pub fn new_from_reader(document: R) -> Result<Self, ViewError> {
+impl <R: DocumentReader> PDFDocument<R> {
+    /// @param document - the document reader to use to read from a PDF\
+    /// @return a new document, a collection of data representing the PDF file
+    pub fn new_from_reader(document: R) -> Result<Self, PDFDocumentError> {
         let pages = DocumentUtils::traverse_page_tree_page_order(&document)
             .map_err(|err| {
                 println!("Error fetching page tree root {:?}", err);
-                ViewError {}
+                PDFDocumentError {}
             })?;
 
         let mut reloc_table = RelocationTable::new((1, 0));
@@ -62,9 +62,9 @@ impl <R: DocumentReader> View<R> {
         })
     }
 
-    /// @param writer - the writer to flush the view to, copying data from underlying readers\
+    /// @param writer - the writer to flush the pdf to, copying data from underlying readers\
     /// @return ok if successful otherwise an error
-    pub fn write_to<W: DocumentWriter>(mut self, mut writer: W) -> Result<(), ViewError> {
+    pub fn write_to<W: DocumentWriter>(mut self, mut writer: W) -> Result<(), PDFDocumentError> {
         // Remap everything to begin after the root objects
         // We know we write the catalog at (1, 0), so everything should go after that
         self.relocation_table.remap_from_base((2, 0));
@@ -98,15 +98,15 @@ impl <R: DocumentReader> View<R> {
 
         writer.finish().map_err(|err| {
             println!("Error fetching page tree root {:?}", err);
-            ViewError {}
+            PDFDocumentError {}
         })
     }
 
-    /// Merges the given views together in the given order\
-    /// @param views - the individual pdf views to merge together\
-    /// @requires length of views to be larger than 1
-    pub fn merge(views: Vec<Self>) -> Self {
-        debug_assert!(views.len() >= 1);
+    /// Merges the given documents together in the given order\
+    /// @param documents - the individual pdf documents to merge together\
+    /// @requires length of documents to be larger than 1
+    pub fn merge(documents: Vec<Self>) -> Self {
+        assert!(documents.len() >= 1);
 
         let mut merged_view = Self {
             readers: vec![],
@@ -114,7 +114,7 @@ impl <R: DocumentReader> View<R> {
             relocation_table: RelocationTable::new((1, 0)),
         };
 
-        for mut view in views {
+        for mut view in documents {
             // Relocate the new view's readers by the new number of readers
             let new_reader_base = merged_view.readers.len();
             view.relocation_table.remap_reader_ids(new_reader_base);

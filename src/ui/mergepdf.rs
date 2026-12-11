@@ -1,8 +1,8 @@
 /* Copyright (C) 2026 Charles Nitschke montyn09@gmail.com All Rights Reserved */
 
-use super::super::pdfs::{ InMemoryReader, InMemoryWriter, View };
+use super::super::pdfs::{ InMemoryReader, InMemoryWriter, PDFDocument };
 use gpui_kit::prelude::FluentBuilder;
-use gpui_kit::{ App, Context, ElementId, InteractiveElement, IntoElement, ParentElement, PathPromptOptions, Render, RenderOnce, StatefulInteractiveElement, Styled, Window, div, px };
+use gpui_kit::{ App, Context, ElementId, InteractiveElement, IntoElement, ParentElement, PathPromptOptions, Render, RenderOnce, StatefulInteractiveElement, Styled, WeakEntity, Window, div, px };
 use gpui_kit::component::button::Button;
 use gpui_kit::component::{ ActiveTheme, Icon, IconName };
 use gpui_kit::component::group_box::{ GroupBox, GroupBoxVariants };
@@ -103,13 +103,13 @@ impl Render for MergePDFRoot {
                                     this.file_paths.clone()
                                 }).unwrap();
 
-                                let views = input_file_paths.iter().map(|path| {
+                                let documents = input_file_paths.iter().map(|path| {
                                     let document_reader = InMemoryReader::new(path.clone()).unwrap();
 
-                                    View::new_from_reader(document_reader).unwrap()
+                                    PDFDocument::new_from_reader(document_reader).unwrap()
                                 }).collect::<Vec<_>>();
 
-                                let merged_view = View::merge(views);
+                                let merged_view = PDFDocument::merge(documents);
 
                                 let document_writer = InMemoryWriter::new(
                                     Into::<PathBuf>::into(final_file_handle)

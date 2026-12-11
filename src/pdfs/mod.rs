@@ -5,12 +5,12 @@ mod document_writer;
 mod in_memory_reader;
 mod in_memory_writer;
 mod relocation_table;
+mod pdf_document;
 mod write_table;
 mod page_tree;
 mod datatypes;
 mod utils;
-mod view;
 
 pub use in_memory_writer::{ InMemoryWriter };
 pub use in_memory_reader::{ InMemoryReader };
-pub use view::{ View, ViewError };
+pub use pdf_document::{ PDFDocument, PDFDocumentError };
