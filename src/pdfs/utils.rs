@@ -242,15 +242,6 @@ impl DocumentUtils {
             let current_id = stack.pop().unwrap();
             let current_object = reader.read_object(current_id.1)?;
 
-            // Check it is not a Page or Pages (we do not want to re-duplicate the page tree)
-            if current_object.as_dict().is_ok() && current_object.as_dict().unwrap().has(b"Type") {
-                let object_type = current_object.as_dict().unwrap().get(b"Type")?.as_name()?;
-
-                if object_type == b"Page" || object_type == b"Pages" {
-                    continue;
-                }
-            }
-
             // Translate it into a relocated object and write it
             let relocated_object = Self::relocate_object(relocation, current_id.0, &current_object);
             let relocated_offset = relocation.get(current_id).ok_or(Error::ObjectIdMismatch)?;
@@ -261,11 +252,24 @@ impl DocumentUtils {
 
             for reference in current_references {
                 let rooted_reference = (root.0, reference);
+                let child_object = reader.read_object(reference)?;
 
-                if !written.is_written(rooted_reference) {
-                    stack.push(rooted_reference);
-                    written.set_written(rooted_reference);
+                // If the object is already written, do not duplicate it
+                if written.is_written(rooted_reference) {
+                    continue;
                 }
+
+                // Check it is not a Page or Pages (we do not want to re-duplicate the page tree)
+                if child_object.as_dict().is_ok() && child_object.as_dict().unwrap().has(b"Type") {
+                    let object_type = child_object.as_dict().unwrap().get(b"Type")?.as_name()?;
+
+                    if object_type == b"Page" || object_type == b"Pages" {
+                        continue;
+                    }
+                }
+
+                stack.push(rooted_reference);
+                written.set_written(rooted_reference);
             }
         }
 
