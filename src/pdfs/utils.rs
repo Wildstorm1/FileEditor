@@ -14,7 +14,7 @@ pub struct DocumentUtils {}
 impl DocumentUtils {
     /// @param reader - the file reader to read the file from\
     /// @return the object_id of the PDF catalog
-    pub fn fetch_catalog_offset<R: DocumentReader>(
+    fn fetch_catalog_offset<R: DocumentReader>(
         reader: &R,
     ) -> Result<ObjectId, Error> {
         let trailer = reader.read_trailer()?;
@@ -27,7 +27,7 @@ impl DocumentUtils {
 
     /// @param reader - the file reader to read the file from\
     /// @return the object_id of the PDF page tree
-    pub fn fetch_page_tree_root_offset<R: DocumentReader>(
+    fn fetch_page_tree_root_offset<R: DocumentReader>(
         reader: &R,
     ) -> Result<ObjectId, Error> {
         let catalog_offset = DocumentUtils::fetch_catalog_offset(reader)?;
@@ -86,7 +86,7 @@ impl DocumentUtils {
     /// @param object - the object which needs its references relocated\
     /// @return a copy of the object with its references relocated\
     /// @panics if a reference in the object is not in the relocation table
-    pub fn relocate_object(
+    fn relocate_object(
         relocation: &RelocationTable,
         reader_id: ReaderId,
         object: &Object,
@@ -129,7 +129,7 @@ impl DocumentUtils {
     /// 
     /// @param object - the object to return references from
     /// @return a list of references found in the object
-    pub fn scrape_references(
+    fn scrape_references(
         object: &Object,
     ) -> Vec<ObjectId> {
         let mut stack = vec![object];
@@ -223,7 +223,7 @@ impl DocumentUtils {
     /// @param reader - the reader to read objects with\
     /// @param root - the id of the root object to begin crawling at\
     /// @return ok if the crawl was successful, error otherwise
-    pub fn write_recursive<W: DocumentWriter, R: DocumentReader>(
+    fn write_recursive<W: DocumentWriter, R: DocumentReader>(
         relocation: &mut RelocationTable,
         written: &mut WriteTable,
         writer: &mut W,
@@ -263,6 +263,82 @@ impl DocumentUtils {
         Ok(())
     }
 
+    /// @param page_id - the page object to inherit properties to\
+    /// @param reader - the reader to read objects with\
+    /// @param attribute_name - the attribute whose value we want to obtain\
+    /// @return the value of the given attribute in the given page, following\
+    /// references in the object graph until a value is found\
+    /// @assumes - assumes the attribute name is inheritable via the PDF spec
+    fn search_for_inheritable_page_attribute<R: DocumentReader>(
+        page_id: ReaderObjectId,
+        reader: &R,
+        attribute_name: &[u8]
+    ) -> Result<Option<Object>, Error> {
+        let mut current_page_id = page_id.1;
+        let mut visited = HashSet::new();
+
+        loop {
+            // Detect if we have already visited a dictionary key, which indicates a cycle
+            // in the page tree
+            if !visited.insert(current_page_id) {
+                return Err(Error::ReferenceCycle(current_page_id));
+            }
+
+            // Get the attribute with name 'key' from the page dictionary
+            let page_object = reader.read_object(current_page_id)?;
+            let page_data = page_object.as_dict()?;
+            let page_attribute = page_data.get(attribute_name);
+
+            if page_attribute.is_ok() {
+                return Ok(Some(page_attribute.unwrap().clone()));
+            }
+
+            // If no attribute exists on the given page, search the parent
+            match page_data.get(b"Parent") {
+                Err(_) => return Ok(None), // No parent, no further search is possible
+                Ok(Object::Null) => return Ok(None), // Null parent, no further search is possible
+                Ok(parent) => {
+                    current_page_id = parent.as_reference()? // Parent to search - value is reference for valid PDFs
+                },
+            }
+        }
+    }
+
+    /// @param reader - the reader to read objects with\
+    /// @param page_id - the page object to inherit properties to\
+    /// @return a copy of the given page but with inheritable values\
+    /// referenced directly in the pages dictionary
+    fn inherit_page_attributes<R: DocumentReader>(
+        reader: &R,
+        page_id: ReaderObjectId,
+    ) -> Result<Object, Error> {
+        let media_box = Self::search_for_inheritable_page_attribute(
+            page_id, reader, b"MediaBox"
+        )?.ok_or_else(|| lopdf::Error::DictKey("MediaBox".to_string()))?;
+
+        let crop_box = Self::search_for_inheritable_page_attribute(
+            page_id, reader, b"CropBox"
+        )?.unwrap_or_else(|| media_box.clone());
+
+        let resources = Self::search_for_inheritable_page_attribute(
+            page_id, reader, b"Resources"
+        )?.unwrap_or_else(|| Object::Dictionary(Dictionary::new()));
+
+        let rotation = Self::search_for_inheritable_page_attribute(
+            page_id, reader, b"Rotate"
+        )?.unwrap_or(Object::Integer(0));
+
+        let mut page_object = reader.read_object(page_id.1)?;
+        let page_dictionary = page_object.as_dict_mut()?;
+
+        page_dictionary.set("MediaBox", media_box);
+        page_dictionary.set("CropBox", crop_box);
+        page_dictionary.set("Resources", resources);
+        page_dictionary.set("Rotate", rotation);
+
+        Ok(page_object)
+    }
+
     /// Special function used to write a page to the writer\
     /// this is necessary because writing with write_recursive will\
     /// copy the whole old page-table. The page to be written will point\
@@ -287,10 +363,11 @@ impl DocumentUtils {
             return Ok(());
         }
 
-        // Read the page, relocate it, and replace its parent pointer with the new value
-        let page = reader.read_object(root.1)?;
+        // Read the page, inheriting parent properties if they don't exist on the page
+        let page = Self::inherit_page_attributes(reader, root)?;
         let old_parent = page.as_dict()?.get(b"Parent")?.as_reference()?;
 
+        // Relocate page and replace its parent pointer with the new value
         let mut relocated_page = Self::relocate_object(relocation, root.0, &page);
         let page_dictionary = relocated_page.as_dict_mut()?;
         page_dictionary.set(b"Parent", Object::Reference(parent));
