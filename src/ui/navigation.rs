@@ -15,16 +15,6 @@ enum AppRoute {
     Split,
 }
 
-impl AppRoute {
-    fn id(&self) -> &'static str {
-        match self {
-            AppRoute::Home => "home",
-            AppRoute::Merge => "merge",
-            AppRoute::Split => "split",
-        }
-    }
-}
-
 pub struct Navigation {
     active_route: AppRoute,
     collapsed: bool,
