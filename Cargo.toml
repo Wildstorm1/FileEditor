@@ -1,10 +1,18 @@
 [package]
-name = "FileEditor"
+name = "file-editor"
 version = "0.1.0"
 edition = "2024"
 
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[[bin]]
+name = "file-editor"
+path = "src/main.rs"
+
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 getrandom = { version = "0.4", features = ["wasm_js"] }
+wasm-bindgen = "0.2.130"
 
 [dependencies]
 gpui-kit = "0.13.0"
