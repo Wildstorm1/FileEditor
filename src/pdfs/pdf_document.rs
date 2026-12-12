@@ -143,4 +143,27 @@ impl <R: DocumentReader> PDFDocument<R> {
 
         merged_view
     }
+
+    /// Splits the given file into the given range of pages\
+    /// @param document - the document to split pages out of\
+    /// @param lo_page - the lower bound inclusive to keep\
+    /// @param high_page - the higher bound inclusive to keep
+    /// @requires lo_page <= high_page < num_pages()
+    pub fn split(document: Self, lo_page: usize, high_page: usize) -> Self {
+        assert!(lo_page <= high_page);
+        assert!(lo_page - 1 < document.num_pages());
+        assert!(high_page - 1 < document.num_pages());
+
+        let Self {
+            readers,
+            pages,
+            relocation_table
+        } = document;
+
+        Self {
+            readers: readers,
+            pages: pages[(lo_page - 1)..=(high_page - 1)].to_vec(),
+            relocation_table: relocation_table,
+        }
+    }
 }

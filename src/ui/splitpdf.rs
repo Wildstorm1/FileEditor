@@ -6,6 +6,7 @@ use gpui_kit::{ AppContext, Context, Entity, InteractiveElement, IntoElement, Pa
 use gpui_kit::component::button::Button;
 use gpui_kit::component::slider::{ SliderState, Slider };
 use gpui_kit::component::{ ActiveTheme, Icon, IconName };
+use rfd::AsyncFileDialog;
 use std::path::{ PathBuf };
 
 pub struct SplitPDFRoot {
@@ -205,12 +206,11 @@ impl Render for SplitPDFRoot {
                                 .icon(
                                     Icon::new(IconName::File)
                                 )
-                                .on_click(cx.listener(|this, _event, _window, cx| {
+                                .on_click(cx.listener(|_this, _event, _window, cx| {
                                     cx.spawn(async move |view_handle, cx| {
-                                        /*
                                         let final_file_handle = AsyncFileDialog::new()
                                             .set_title("Save File")
-                                            .set_file_name("merged_files.pdf")
+                                            .set_file_name("split_file.pdf")
                                             .add_filter("PDFs", &["pdf"])
                                             .save_file()
                                             .await;
@@ -219,26 +219,27 @@ impl Render for SplitPDFRoot {
                                             return;
                                         }
 
-                                        let final_file_handle = final_file_handle.unwrap();
-
-                                        let input_file_paths = view_handle.read_with(cx, |this, cx| {
-                                            this.file_paths.clone()
+                                        let low_range = view_handle.read_with(cx, |this, cx| {
+                                            this.slider_state.read(cx).value().start() as usize
                                         }).unwrap();
 
-                                        let documents = input_file_paths.iter().map(|path| {
-                                            let document_reader = InMemoryReader::new(path.clone()).unwrap();
+                                        let high_range = view_handle.read_with(cx, |this, cx| {
+                                            this.slider_state.read(cx).value().end() as usize
+                                        }).unwrap();
 
-                                            PDFDocument::new_from_reader(document_reader).unwrap()
-                                        }).collect::<Vec<_>>();
+                                        let file_path = view_handle.read_with(cx, |this, cx| {
+                                            this.file_path.clone().unwrap()
+                                        }).unwrap();
 
-                                        let merged_view = PDFDocument::merge(documents);
+                                        let document_reader = InMemoryReader::new(file_path).unwrap();
+                                        let document = PDFDocument::new_from_reader(document_reader).unwrap();
+                                        let split_view = PDFDocument::split(document, low_range, high_range);
 
                                         let document_writer = InMemoryWriter::new(
-                                            Into::<PathBuf>::into(final_file_handle)
+                                            Into::<PathBuf>::into(final_file_handle.unwrap())
                                         ).unwrap();
 
-                                        merged_view.write_to(document_writer).unwrap();
-                                        */
+                                        split_view.write_to(document_writer).unwrap();
                                     })
                                     .detach();
                                 }))
