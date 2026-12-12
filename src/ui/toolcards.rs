@@ -1,11 +1,13 @@
 /* Copyright (C) 2026 Charles Nitschke montyn09@gmail.com All Rights Reserved */
 
 use gpui_kit::{ AppContext, Context, ElementId, Entity, EventEmitter, InteractiveElement, IntoElement, ParentElement, Render, StatefulInteractiveElement, Styled, Subscription, Window, container_query, div, px };
-use gpui_kit::component::{ ActiveTheme, Icon, IconName };
+use gpui_kit::assets::{ IconName };
+use gpui_kit::component::{ ActiveTheme, Icon };
 use super::pageevent::{ OpenPageEvent };
 
 struct ToolCard {
     id: ElementId,
+    icon_name: IconName,
     on_click_event: OpenPageEvent,
     tool_name: String,
     tool_description: String,
@@ -14,12 +16,14 @@ struct ToolCard {
 impl ToolCard {
     pub fn new(
         id: impl Into<ElementId>,
+        icon_name: IconName,
         on_click_event: OpenPageEvent,
         tool_name: String,
         tool_description: String,
     ) -> Self {
         Self {
             id: id.into(),
+            icon_name: icon_name,
             on_click_event: on_click_event,
             tool_name: tool_name,
             tool_description: tool_description,
@@ -61,7 +65,8 @@ impl Render for ToolCard {
                     .justify_start()
                     .items_start()
                     .child(
-                        Icon::new(IconName::Sun)
+                        Icon::new(self.icon_name)
+                            .size_10()
                     )
                     .child(
                         div()
@@ -85,6 +90,7 @@ impl ToolCards {
         let merge_card = cx.new(|_cx| {
             ToolCard::new(
                 "merge-pdf",
+                IconName::FilePlusCorner,
                 OpenPageEvent::MergePDF,
                 "Merge PDF".to_owned(),
                 "Easily combine multiple PDFs together in any order.".to_owned()
@@ -98,6 +104,7 @@ impl ToolCards {
         let split_card = cx.new(|_cx| {
             ToolCard::new(
                 "split-pdf",
+                IconName::Files,
                 OpenPageEvent::SplitPDF,
                 "Split PDF".to_owned(),
                 "Separate out one or more pages into new PDFs.".to_owned()
@@ -108,29 +115,14 @@ impl ToolCards {
             cx.emit(*event);
         });
 
-        let compress_card = cx.new(|_cx| {
-            ToolCard::new(
-                "compress-pdf",
-                OpenPageEvent::CompressPDF,
-                "Compress PDF".to_owned(),
-                "Optimize your PDF for size while retaining quality.".to_owned()
-            )
-        });
-
-        let compress_card_sub = cx.subscribe(&compress_card, |_this, _card, event: &OpenPageEvent, cx| {
-            cx.emit(*event);
-        });
-
         Self {
             children: vec![
                 merge_card,
                 split_card,
-                compress_card,
             ],
             subscriptions: vec![
                 merge_card_sub,
                 split_card_sub,
-                compress_card_sub,
             ],
         }
     }

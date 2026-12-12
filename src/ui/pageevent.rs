@@ -3,9 +3,6 @@
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum OpenPageEvent {
     Home,
-    Explore,
-    Settings,
     MergePDF,
     SplitPDF,
-    CompressPDF,
 }

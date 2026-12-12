@@ -4,13 +4,13 @@ mod ui;
 mod pdfs;
 
 use gpui_kit::{ application, init, open_window, AppContext, WindowOptions };
-use gpui_kit::assets::{ Assets };
+use gpui_kit::assets::{ AllAssets };
 use gpui_kit::component::{ Theme, ThemeMode };
 use ui::MainShell;
 
 fn main() {
     application()
-        .with_assets(Assets)
+        .with_assets(AllAssets)
         .run(|cx| {
             init(cx);
 

@@ -3,23 +3,24 @@
 use gpui_kit::{ Context, EventEmitter, IntoElement, ParentElement, Render, Styled, Window, div, relative };
 use gpui_kit::base::{ Side };
 use gpui_kit::prelude::{ FluentBuilder };
-use gpui_kit::component::{ Icon, IconName };
+use gpui_kit::component::{ Icon };
+use gpui_kit::assets::{ IconName };
 use gpui_kit::component::sidebar::{ Sidebar, SidebarGroup, SidebarMenu, SidebarMenuItem };
 use gpui_kit::component::button::{ Button };
 use super::pageevent::{ OpenPageEvent };
 
 enum AppRoute {
     Home,
-    Explore,
-    Settings,
+    Merge,
+    Split,
 }
 
 impl AppRoute {
     fn id(&self) -> &'static str {
         match self {
             AppRoute::Home => "home",
-            AppRoute::Explore => "explore",
-            AppRoute::Settings => "settings",
+            AppRoute::Merge => "merge",
+            AppRoute::Split => "split",
         }
     }
 }
@@ -43,8 +44,8 @@ impl Navigation {
         cx.emit(
             match self.active_route {
                 AppRoute::Home => OpenPageEvent::Home,
-                AppRoute::Explore => OpenPageEvent::Explore,
-                AppRoute::Settings => OpenPageEvent::Settings,
+                AppRoute::Merge => OpenPageEvent::MergePDF,
+                AppRoute::Split => OpenPageEvent::SplitPDF,
             }
         );
     }
@@ -109,17 +110,17 @@ impl Render for Navigation {
                                             }))
                                     )
                                     .child(
-                                        SidebarMenuItem::new("Explore")
-                                            .icon(IconName::Info)
+                                        SidebarMenuItem::new("Merge")
+                                            .icon(IconName::FilePlusCorner)
                                             .on_click(cx.listener(|this, _event, _window, cx| {
-                                                this.select_route(AppRoute::Explore, cx);
+                                                this.select_route(AppRoute::Merge, cx);
                                             }))
                                     )
                                     .child(
-                                        SidebarMenuItem::new("Settings")
-                                            .icon(IconName::Settings)
+                                        SidebarMenuItem::new("Split")
+                                            .icon(IconName::Files)
                                             .on_click(cx.listener(|this, _event, _window, cx| {
-                                                this.select_route(AppRoute::Settings, cx);
+                                                this.select_route(AppRoute::Split, cx);
                                             }))
                                     )
                             )
