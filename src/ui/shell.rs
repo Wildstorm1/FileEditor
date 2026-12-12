@@ -1,11 +1,11 @@
 /* Copyright (C) 2026 Charles Nitschke montyn09@gmail.com All Rights Reserved */
 
 use gpui_kit::{ AppContext, Context, Entity, IntoElement, InteractiveElement, ParentElement, Render, StatefulInteractiveElement, Styled, Subscription, Window, div };
-use super::toolcards::ToolCards;
+use super::tool_cards::ToolCards;
 use super::navigation::{ Navigation };
-use super::pageevent::{ OpenPageEvent };
-use super::mergepdf::{ MergePDFRoot };
-use super::splitpdf::{ SplitPDFRoot };
+use super::page_event::{ OpenPageEvent };
+use super::merge_pdf::{ MergePDFRoot };
+use super::split_pdf::{ SplitPDFRoot };
 
 enum AppPages {
     Home,

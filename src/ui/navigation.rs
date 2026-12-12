@@ -7,7 +7,7 @@ use gpui_kit::component::{ Icon };
 use gpui_kit::assets::{ IconName };
 use gpui_kit::component::sidebar::{ Sidebar, SidebarGroup, SidebarMenu, SidebarMenuItem };
 use gpui_kit::component::button::{ Button };
-use super::pageevent::{ OpenPageEvent };
+use super::page_event::{ OpenPageEvent };
 
 enum AppRoute {
     Home,

@@ -3,7 +3,7 @@
 use gpui_kit::{ AppContext, Context, ElementId, Entity, EventEmitter, InteractiveElement, IntoElement, ParentElement, Render, StatefulInteractiveElement, Styled, Subscription, Window, container_query, div, px };
 use gpui_kit::assets::{ IconName };
 use gpui_kit::component::{ ActiveTheme, Icon };
-use super::pageevent::{ OpenPageEvent };
+use super::page_event::{ OpenPageEvent };
 
 struct ToolCard {
     id: ElementId,
