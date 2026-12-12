@@ -68,7 +68,7 @@ impl Render for Navigation {
                                 this.child(
                                     div()
                                         .line_height(relative(1.0))
-                                        .child("File Editor")
+                                        .child("PDF Tools")
                                 )
                             })
                             .child(
