@@ -1,5 +1,6 @@
 /* Copyright (C) 2026 Charles Nitschke montyn09@gmail.com All Rights Reserved */
 
+use super::file_card::FileCard;
 use super::super::pdfs::{ InMemoryReader, InMemoryWriter, PDFDocument };
 use gpui_kit::prelude::FluentBuilder;
 use gpui_kit::{ App, ClickEvent, Context, ElementId, InteractiveElement, IntoElement, ParentElement, PathPromptOptions, Render, RenderOnce, StatefulInteractiveElement, Styled, WeakEntity, Window, div, px };
@@ -42,53 +43,37 @@ impl RenderOnce for PDFFileCard {
         let file_name = self.file_path.file_name().unwrap().to_str().unwrap().to_owned();
         let on_remove_callback = self.on_remove_callback;
 
-        div()
+        FileCard::new(self.id)
             .child(
                 div()
-                    .id(self.id)
+                    .h_32()
+                    .w(px(200.0))
                     .flex()
                     .flex_col()
-                    .size_full()
-                    .min_h_32()
-                    .p_4()
                     .gap_3()
-                    .justify_start()
                     .items_start()
-                    .rounded(cx.theme().radius)
-                    .border_1()
-                    .border_color(cx.theme().border)
-                    .bg(cx.theme().background)
                     .child(
                         div()
-                            .h_32()
-                            .w(px(200.0))
                             .flex()
-                            .flex_col()
-                            .gap_3()
-                            .items_start()
+                            .flex_row()
+                            .w_full()
+                            .justify_between()
                             .child(
-                                div()
-                                    .flex()
-                                    .flex_row()
-                                    .w_full()
-                                    .justify_between()
-                                    .child(
-                                        Icon::new(IconName::File)
-                                            .size_10()                                        
-                                    )
-                                    .child(
-                                        Button::new("remove_file_from_list")
-                                            .danger()
-                                            .icon(Icon::new(IconName::Close))
-                                            .on_click(move |event, window, cx| {
-                                                if on_remove_callback.is_some() {
-                                                    on_remove_callback.as_ref().unwrap()(event, window, cx);
-                                                }
-                                            })
-                                    )
+                                Icon::new(IconName::File)
+                                    .size_10()                                        
                             )
-                            .child(file_name)
-                    )       
+                            .child(
+                                Button::new("remove_file_from_list")
+                                    .danger()
+                                    .icon(Icon::new(IconName::Close))
+                                    .on_click(move |event, window, cx| {
+                                        if on_remove_callback.is_some() {
+                                            on_remove_callback.as_ref().unwrap()(event, window, cx);
+                                        }
+                                    })
+                            )
+                    )
+                    .child(file_name)                
             )
     }
 }
