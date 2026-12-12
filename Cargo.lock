@@ -1708,6 +1708,7 @@ dependencies = [
  "gpui-kit",
  "lopdf",
  "rfd",
+ "serde_json",
  "wasm-bindgen",
 ]
 
