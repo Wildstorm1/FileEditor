@@ -2,28 +2,24 @@
 
 use super::document_writer::{ DocumentWriter };
 use lopdf::{ Document, Error, Object, ObjectId, Dictionary };
-use std::path::{ Path, PathBuf };
+use std::io::Write;
 
 #[derive(Debug)]
-pub struct InMemoryWriter {
-    file_path: PathBuf,
+pub struct InMemoryWriter<W: Write> {
+    destination: W,
     document: Document,
 }
 
-impl InMemoryWriter {
-    pub fn new<P>(path: P) -> Result<Self, Error> 
-        where P: AsRef<Path>
-    {
-        Ok(
-            Self {
-                file_path: path.as_ref().to_path_buf(),
-                document: Document::with_version("2.0"),
-            }
-        )
+impl <W: Write> InMemoryWriter<W> {
+    pub fn new(destination: W) -> Self {
+        Self {
+            destination: destination,
+            document: Document::with_version("2.0"),
+        }
     }
 }
 
-impl DocumentWriter for InMemoryWriter {
+impl <W: Write> DocumentWriter for InMemoryWriter<W> {
     fn write_object<T: Into<Object>>(&mut self, object_id: ObjectId, object: T) -> Result<(), Error> {
         Ok(self.document.set_object(object_id, object))
     }
@@ -44,7 +40,7 @@ impl DocumentWriter for InMemoryWriter {
 
         self.document.max_id = last_object_id.0;
 
-        match self.document.save(self.file_path) {
+        match self.document.save_to(&mut self.destination) {
             Ok(_out) => {
                 Ok(())
             },

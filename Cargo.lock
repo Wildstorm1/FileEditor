@@ -6,6 +6,7 @@ version = 4
 name = "FileEditor"
 version = "0.1.0"
 dependencies = [
+ "getrandom 0.4.3",
  "gpui-kit",
  "lopdf",
  "rfd",

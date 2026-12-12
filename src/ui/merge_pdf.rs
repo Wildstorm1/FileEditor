@@ -3,15 +3,16 @@
 use super::file_card::FileCard;
 use super::super::pdfs::{ InMemoryReader, InMemoryWriter, PDFDocument };
 use gpui_kit::prelude::FluentBuilder;
-use gpui_kit::{ ClickEvent, Context, ElementId, IntoElement, ParentElement, PathPromptOptions, Render, Styled, Window, div };
+use gpui_kit::{ ClickEvent, Context, ElementId, IntoElement, ParentElement, Render, Styled, Window, div };
 use gpui_kit::component::button::{ Button };
 use gpui_kit::component::{ Icon };
 use gpui_kit::assets::{ IconName };
-use rfd::AsyncFileDialog;
-use std::path::{ PathBuf };
+use rfd::{ AsyncFileDialog, FileHandle };
+use std::io::{ BufReader, Cursor };
+use std::fs::File;
 
 pub struct MergePDFRoot {
-    file_paths: Vec<PathBuf>,
+    file_paths: Vec<FileHandle>,
 }
 
 impl MergePDFRoot {
@@ -33,44 +34,21 @@ fn on_add_file_click(
     _window: &mut Window,
     cx: &mut Context<MergePDFRoot>
 ) {
-    let paths_receiver = cx.prompt_for_paths(PathPromptOptions {
-        files: true,
-        directories: false,
-        multiple: true,
-        prompt: Some("Select PDFs".into()),
-    });
-
     cx.spawn(async move |view_handle, cx| {
-        let paths = paths_receiver.await;
+        let final_file_handles = AsyncFileDialog::new()
+            .set_title("Select PDF")
+            .add_filter("PDFs", &["pdf"])
+            .pick_files()
+            .await;
 
-        if paths.is_err() {
+        if final_file_handles.is_none() {
             return;
         }
 
-        let paths = paths.unwrap();
-
-        if paths.is_err() {
-            return;
-        }
-
-        let paths = paths.unwrap();
-
-        if paths.is_none() {
-            return;
-        }
-
-        let paths = paths.unwrap();
-        let mut pdfs: Vec<_> = paths.into_iter()
-            .filter(|p| {
-                p.extension().is_some_and(|ext| ext.eq_ignore_ascii_case("pdf"))
-            })
-            .filter(|p| {
-                p.file_name().is_some()
-            })
-            .collect();
+        let mut final_file_handles = final_file_handles.unwrap();
 
         let update_result = view_handle.update(cx, |_this, cx| {
-            _this.file_paths.append(&mut pdfs);
+            _this.file_paths.append(&mut final_file_handles);
             cx.notify();
         });
 
@@ -110,19 +88,43 @@ fn on_merge_files_click(
             this.file_paths.clone()
         }).unwrap();
 
-        let documents = input_file_paths.iter().map(|path| {
-            let document_reader = InMemoryReader::new(path.clone()).unwrap();
+        let mut documents = vec![];
+        
+        for path in input_file_paths {
+            let document_reader;
 
-            PDFDocument::new_from_reader(document_reader).unwrap()
-        }).collect::<Vec<_>>();
+            #[cfg(not(target_family = "wasm"))]
+            {
+                let path_buf = path.path().to_path_buf();
+                let file = File::open(path_buf).unwrap();
+                document_reader = InMemoryReader::new(BufReader::new(file)).unwrap()
+            }
+
+            #[cfg(target_family = "wasm")]
+            {
+                let bytes = path.read().await;
+                document_reader = InMemoryReader::new(Cursor::new(bytes)).unwrap();
+            }
+
+            documents.push(PDFDocument::new_from_reader(document_reader).unwrap());
+        };
 
         let merged_view = PDFDocument::merge(documents);
 
-        let document_writer = InMemoryWriter::new(
-            Into::<PathBuf>::into(final_file_handle)
-        ).unwrap();
+        #[cfg(not(target_family = "wasm"))]
+        {
+            let file = File::create(final_file_handle.path()).unwrap();
+            let document_writer = InMemoryWriter::new(file);
+            merged_view.write_to(document_writer).unwrap();
+        }
 
-        merged_view.write_to(document_writer).unwrap();
+        #[cfg(target_family = "wasm")]
+        {
+            let mut buffer = Vec::new();
+            let document_writer = InMemoryWriter::new(&mut buffer);
+            merged_view.write_to(document_writer).unwrap();
+            final_file_handle.write(&buffer).await.unwrap();
+        }
     })
     .detach();
 }
@@ -132,8 +134,8 @@ impl Render for MergePDFRoot {
         let mut file_cards = vec![];
 
         for i in 0..self.file_paths.len() {
-            let path = &self.file_paths[i];
-            let file_name = path.file_name().unwrap().to_str().unwrap().to_owned();
+            let file_handle = &self.file_paths[i];
+            let file_name = file_handle.file_name();
 
             file_cards.push(
                 FileCard::new(

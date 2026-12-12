@@ -9,8 +9,14 @@ use gpui_kit::component::{ Theme, ThemeMode };
 use ui::MainShell;
 
 fn main() {
+    #[cfg(not(target_family = "wasm"))]
+    let assets = AllAssets;
+
+    #[cfg(target_family = "wasm")]
+    let assets = AllAssets::new("https://example.com");
+
     application()
-        .with_assets(AllAssets)
+        .with_assets(assets)
         .run(|cx| {
             init(cx);
 

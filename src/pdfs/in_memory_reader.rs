@@ -2,7 +2,7 @@
 
 use super::document_reader::{ DocumentReader };
 use lopdf::{ Dictionary, Document, Error, Object, ObjectId };
-use std::path::{ Path };
+use std::io::Read;
 
 #[derive(Debug)]
 pub struct InMemoryReader {
@@ -10,14 +10,10 @@ pub struct InMemoryReader {
 }
 
 impl InMemoryReader {
-    pub fn new<P>(path: P) -> Result<Self, Error>
-        where P: AsRef<Path>
-    {
-        Ok(
-            Self {
-                document: Document::load(path)?,
-            }
-        )
+    pub fn new<R: Read>(source: R) -> Result<Self, Error> {
+        Ok(Self {
+            document: Document::load_from(source)?,
+        })
     }
 }
 
