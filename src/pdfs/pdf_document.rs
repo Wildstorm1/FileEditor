@@ -62,6 +62,11 @@ impl <R: DocumentReader> PDFDocument<R> {
         })
     }
 
+    /// @return the number of pages in the document
+    pub fn num_pages(&self) -> usize {
+        self.pages.len()
+    }
+
     /// @param writer - the writer to flush the pdf to, copying data from underlying readers\
     /// @return ok if successful otherwise an error
     pub fn write_to<W: DocumentWriter>(mut self, mut writer: W) -> Result<(), PDFDocumentError> {

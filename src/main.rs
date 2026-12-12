@@ -20,6 +20,6 @@ fn main() {
                 WindowOptions::default(),
                 cx,
                 |_, cx| { cx.new(|cx| MainShell::new(cx)) }
-            ).unwrap();
+            ).detach();
         });
 }

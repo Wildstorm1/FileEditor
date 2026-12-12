@@ -132,13 +132,13 @@ impl Render for MergePDFRoot {
                     .justify_start()
                     .items_stretch()
                     .content_start()
-                    .gap_3()                    
+                    .gap_3()
                     .children(file_cards)
                     .child(
                         div()
                             .child(
                                 div()
-                                    .id("add-file-card")
+                                    .id("add-file-card-merge")
                                     .flex()
                                     .flex_col()
                                     .size_full()
@@ -196,7 +196,7 @@ impl Render for MergePDFRoot {
                                             });
 
                                             if update_result.is_err() {
-                                                println!("Component file-add likely no longer exists {:?}", update_result);
+                                                println!("Merge component file-add likely no longer exists {:?}", update_result);
                                             }
                                         })
                                         .detach();
