@@ -203,18 +203,14 @@ impl Render for SplitPDFRoot {
                                 .flex_col()
                                 .gap_3()
                                 .child(
-                                    FileCard::new("selected-file-card")
-                                        .child(
-                                            div()
-                                                .h_32()
-                                                .min_w(px(200.0))
-                                                .flex()
-                                                .flex_col()
-                                                .gap_3()
-                                                .justify_start()
-                                                .items_start()
-                                                .child(file_name)
-                                        )
+                                    FileCard::new(
+                                        format!("{}-{}", "selected-file-card", file_name),
+                                        file_name
+                                    )
+                                    .on_remove(cx.listener(move |this, _event, _window, cx| {
+                                        this.file_path = None;
+                                        cx.notify();
+                                    }))
                                 )
                                 .child(
                                     div()

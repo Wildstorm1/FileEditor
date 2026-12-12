@@ -3,80 +3,12 @@
 use super::file_card::FileCard;
 use super::super::pdfs::{ InMemoryReader, InMemoryWriter, PDFDocument };
 use gpui_kit::prelude::FluentBuilder;
-use gpui_kit::{ App, ClickEvent, Context, ElementId, InteractiveElement, IntoElement, ParentElement, PathPromptOptions, Render, RenderOnce, StatefulInteractiveElement, Styled, WeakEntity, Window, div, px };
-use gpui_kit::component::button::{Button, ButtonVariants};
-use gpui_kit::component::{ ActiveTheme, Icon };
+use gpui_kit::{ ClickEvent, Context, ElementId, IntoElement, ParentElement, PathPromptOptions, Render, Styled, Window, div };
+use gpui_kit::component::button::{ Button };
+use gpui_kit::component::{ Icon };
 use gpui_kit::assets::{ IconName };
 use rfd::AsyncFileDialog;
 use std::path::{ PathBuf };
-
-#[derive(IntoElement)]
-struct PDFFileCard {
-    id: ElementId,
-    file_path: PathBuf,
-    on_remove_callback: Option<Box<dyn Fn(&ClickEvent, &mut Window, &mut App) + 'static>>,
-}
-
-impl PDFFileCard {
-    pub fn new(
-        id: ElementId,
-        file_path: PathBuf,
-    ) -> Self {
-        Self {
-            id: id,
-            file_path: file_path,
-            on_remove_callback: None
-        }
-    }
-
-    pub fn on_remove(
-        mut self,
-        handler: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
-    ) -> Self {
-        self.on_remove_callback = Some(Box::new(handler));
-        self
-    }
-}
-
-impl RenderOnce for PDFFileCard {
-    fn render(self, _window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let file_name = self.file_path.file_name().unwrap().to_str().unwrap().to_owned();
-        let on_remove_callback = self.on_remove_callback;
-
-        FileCard::new(self.id)
-            .child(
-                div()
-                    .h_32()
-                    .w(px(200.0))
-                    .flex()
-                    .flex_col()
-                    .gap_3()
-                    .items_start()
-                    .child(
-                        div()
-                            .flex()
-                            .flex_row()
-                            .w_full()
-                            .justify_between()
-                            .child(
-                                Icon::new(IconName::File)
-                                    .size_10()                                        
-                            )
-                            .child(
-                                Button::new("remove_file_from_list")
-                                    .danger()
-                                    .icon(Icon::new(IconName::Close))
-                                    .on_click(move |event, window, cx| {
-                                        if on_remove_callback.is_some() {
-                                            on_remove_callback.as_ref().unwrap()(event, window, cx);
-                                        }
-                                    })
-                            )
-                    )
-                    .child(file_name)                
-            )
-    }
-}
 
 pub struct MergePDFRoot {
     file_paths: Vec<PathBuf>,
@@ -201,10 +133,12 @@ impl Render for MergePDFRoot {
 
         for i in 0..self.file_paths.len() {
             let path = &self.file_paths[i];
+            let file_name = path.file_name().unwrap().to_str().unwrap().to_owned();
+
             file_cards.push(
-                PDFFileCard::new(
+                FileCard::new(
                     ElementId::Name(format!("file-path-{}", i).into()),
-                    path.clone()
+                    file_name
                 ).on_remove(cx.listener(move |this, _event, _window, cx| {
                     this.file_paths.remove(i);
                     cx.notify();
